@@ -89,16 +89,31 @@ CXX4OPENCL_DOCREMARK = $(SPECREMARK) \
 			tag: $(SPECREVISION)
 
 # Some of the attributes used in building spec documents:
-#   generated - absolute path to generated sources
+# COMMONPATHOPTS are attributes specifying relative paths to different
+# parts of the spec markup tree, used when specifying include::
+# and image: paths.
+COMMONPATHOPTS		= -a specroot="$(SPECDIR)" \
+			  -a api="$(SPECDIR)/api" \
+			  -a config="$(SPECDIR)/config" \
+			  -a cspec="$(SPECDIR)/c" \
+			  -a cxx4opencl="$(SPECDIR)/cxx4opencl" \
+			  -a cxx="$(SPECDIR)/cxx" \
+			  -a env="$(SPECDIR)/env" \
+			  -a extensions="$(SPECDIR)/extensions" \
+			  -a generated=$(GENERATED) \
+			  -a images="$(SPECDIR)/images" \
+			  -a langext="$(SPECDIR)/langext"
+
+# COMMONATTRIBOPTS include additional, non-path attributes
 #   refprefix - controls which generated extension metafiles are
 #	included at build time. Must be empty for specification,
 #	'refprefix.' for refpages (see ADOCREFOPTS below).
 COMMONATTRIBOPTS	= -a revdate="$(SPECDATE)" \
 			  -a stem=latexmath \
-			  -a generated=$(GENERATED) \
 			  -a sectnumlevels=5 \
 			  -a nofooter \
-			  -a refprefix
+			  -a refprefix \
+			  $(COMMONPATHOPTS)
 
 ATTRIBOPTS   = -a revnumber="$(SPECREVISION)" \
 	       -a revremark="$(SPECREMARK)" \
@@ -108,16 +123,11 @@ CXX4OPENCL_ATTRIBOPTS	= -a revnumber="$(CXX4OPENCL_DOCREVISION)" \
 			  -a revremark="$(CXX4OPENCL_DOCREMARK)" \
 			  $(COMMONATTRIBOPTS)
 
-
 ADOCEXTS	      = -r $(CONFIGS)/sectnumoffset-treeprocessor.rb \
 			-r $(CONFIGS)/spec-macros.rb \
 			-r $(CONFIGS)/rouge_opencl.rb
 CXX4OPENCL_ADOCOPTS   = -d book $(CXX4OPENCL_ATTRIBOPTS) $(NOTEOPTS) $(VERBOSE) $(ADOCEXTS)
-ADOCCOMMONOPTS	      = -a apispec="$(CURDIR)/api" \
-			-a config="$(CONFIGS)" \
-			-a cspec="$(CURDIR)/c" \
-			-a images="$(CURDIR)/images" \
-			$(ATTRIBOPTS) $(NOTEOPTS) $(VERBOSE) $(ADOCEXTS)
+ADOCCOMMONOPTS	      = $(ATTRIBOPTS) $(NOTEOPTS) $(VERBOSE) $(ADOCEXTS)
 ADOCOPTS	      = --failure-level WARNING -d book $(ADOCCOMMONOPTS)
 
 # Asciidoctor options to build refpages
@@ -219,7 +229,7 @@ src:
 # Top-level spec source file
 APISPEC = OpenCL_API
 APISPECSRC = $(APISPEC).adoc $(GENDEPENDS) \
-    $(shell scripts/find_adoc_deps $(APISPEC).adoc $(GENERATED))
+    $(shell scripts/find_adoc_deps.py $(APISPEC).adoc $(COMMONPATHOPTS))
 
 apihtml: $(HTMLDIR)/$(APISPEC).html $(APISPECSRC)
 
@@ -239,7 +249,7 @@ $(PDFDIR)/$(APISPEC).pdf: $(APISPECSRC)
 # Top-level spec source file
 ENVSPEC = OpenCL_Env
 ENVSPECSRC = $(ENVSPEC).adoc $(GENDEPENDS) \
-    $(shell scripts/find_adoc_deps $(ENVSPEC).adoc $(GENERATED))
+    $(shell scripts/find_adoc_deps.py $(ENVSPEC).adoc $(COMMONPATHOPTS))
 
 envhtml: $(HTMLDIR)/$(ENVSPEC).html $(ENVSPECSRC)
 
@@ -258,7 +268,7 @@ $(PDFDIR)/$(ENVSPEC).pdf: $(ENVSPECSRC)
 EXTDIR = extensions
 EXTENSIONSSPEC = extensions
 EXTENSIONSSPECSRC = $(EXTDIR)/$(EXTENSIONSSPEC).adoc ${GENDEPENDS} \
-    $(shell scripts/find_adoc_deps $(EXTDIR)/$(EXTENSIONSSPEC).adoc $(GENERATED))
+    $(shell scripts/find_adoc_deps.py $(EXTDIR)/$(EXTENSIONSSPEC).adoc $(COMMONPATHOPTS))
 
 # Included extension documents
 EXTDOCS := $(notdir $(wildcard $(EXTDIR)/[A-Za-z]*.adoc))
@@ -289,7 +299,7 @@ $(PDFDIR)/$(EXTENSIONSSPEC).pdf: $(EXTENSIONSSPECSRC) $(GENDEPENDS)
 # Language Extensions spec
 CEXTDOC = OpenCL_LangExt
 CEXTDOCSRC = $(CEXTDOC).adoc $(GENDEPENDS) \
-    $(shell scripts/find_adoc_deps $(CEXTDOC).adoc $(GENERATED))
+    $(shell scripts/find_adoc_deps.py $(CEXTDOC).adoc $(COMMONPATHOPTS))
 
 cexthtml: $(HTMLDIR)/$(CEXTDOC).html $(CEXTDOCSRC)
 
@@ -307,7 +317,7 @@ $(PDFDIR)/$(CEXTDOC).pdf: $(CEXTDOCSRC)
 # C++ (cxx) spec
 CXXSPEC = OpenCL_Cxx
 CXXSPECSRC = $(CXXSPEC).adoc $(GENDEPENDS) \
-    $(shell scripts/find_adoc_deps $(CXXSPEC).adoc $(GENERATED))
+    $(shell scripts/find_adoc_deps.py $(CXXSPEC).adoc $(COMMONPATHOPTS))
 
 cxxhtml: $(HTMLDIR)/$(CXXSPEC).html $(CXXSPECSRC)
 
@@ -325,7 +335,7 @@ $(PDFDIR)/$(CXXSPEC).pdf: $(CXXSPECSRC)
 # C spec
 CSPEC = OpenCL_C
 CSPECSRC = $(CSPEC).adoc $(GENDEPENDS) \
-    $(shell scripts/find_adoc_deps $(CSPEC).adoc   $(GENERATED))
+    $(shell scripts/find_adoc_deps.py $(CSPEC).adoc   $(COMMONPATHOPTS))
 
 chtml: $(HTMLDIR)/$(CSPEC).html $(CSPECSRC)
 
@@ -343,7 +353,7 @@ $(PDFDIR)/$(CSPEC).pdf: $(CSPECSRC)
 # C++ for OpenCL doc
 CXX4OPENCLDOC = CXX_for_OpenCL
 CXX4OPENCLDOCSRC = $(CXX4OPENCLDOC).adoc $(GENDEPENDS) \
-    $(shell scripts/find_adoc_deps $(CXX4OPENCLDOC).adoc $(GENERATED))
+    $(shell scripts/find_adoc_deps.py $(CXX4OPENCLDOC).adoc $(COMMONPATHOPTS))
 
 cxx4openclhtml: $(HTMLDIR)/$(CXX4OPENCLDOC).html $(CXX4OPENCLDOCSRC)
 
@@ -361,7 +371,7 @@ $(PDFDIR)/$(CXX4OPENCLDOC).pdf: $(CXX4OPENCLDOCSRC)
 # ICD installation guidelines
 ICDINSTSPEC = OpenCL_ICD_Installation
 ICDINSTSPECSRC = $(ICDINSTSPEC).adoc \
-    $(shell scripts/find_adoc_deps $(ICDINSTSPEC).adoc $(GENERATED))
+    $(shell scripts/find_adoc_deps.py $(ICDINSTSPEC).adoc $(COMMONPATHOPTS))
 
 icdinsthtml: $(HTMLDIR)/$(ICDINSTSPEC).html $(ICDINSTSPECSRC)
 

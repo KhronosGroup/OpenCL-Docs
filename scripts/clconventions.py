@@ -199,7 +199,7 @@ class OpenCLConventions(ConventionsBase):
            file.
             - name - extension name"""
 
-        return 'include::{{apispec}}/{}[]'.format(
+        return 'include::{{api}}/{}[]'.format(
                 self.extension_file_path(name))
 
     @property
@@ -212,7 +212,7 @@ class OpenCLConventions(ConventionsBase):
             'include::{generated}/api/ext-dictionary-no-links.adoc[]\n' + \
             'include::{generated}/meta/c-function-dictionary.adoc[]\n' + \
             'include::{cspec}/feature-dictionary.adoc[]\n' + \
-            'include::{apispec}/footnotes.adoc[]\n' + \
+            'include::{api}/footnotes.adoc[]\n' + \
             'include::{cspec}/footnotes.adoc[]\n'
 
     @property
