@@ -553,3 +553,20 @@ $(ATTRIBFILE):
 
 # Debugging aid - generate all files from registry XML
 generated: $(PYAPIMAP) $(GENDEPENDS)
+
+# Used in presubmit.yml to ensure there are no legacy .asciidoc or .txt
+# markup files in the build.
+
+FIND_SUFFIXES = find . -name '*.txt' -o -name '*.asciidoc'
+SEARCH_INCLUDES = git grep -E '^include::.*\.(asciidoc|txt)\[' '*.adoc'
+check-markup-suffixes:
+	if test `$(FIND_SUFFIXES) | wc -l` -gt 0 ; then \
+	    $(FIND_SUFFIXES) ; \
+	    echo "Found .txt or .asciidoc files. All markup files must have .adoc suffixes." ; \
+	    echo "If there are files with these suffixes which are not part of the spec build, modify the check-markup-suffixes Makefile target" ; \
+	    return 1 ; \
+	fi
+	if $(SEARCH_INCLUDES) ; then \
+	    echo "Found asciidoc include:: directives of .txt or .asciidoc files. All markup files must have .adoc suffixes:" ; \
+	    return 1 ; \
+	fi
