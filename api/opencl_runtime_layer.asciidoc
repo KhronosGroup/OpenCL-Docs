@@ -9475,8 +9475,10 @@ To set the value of a specialization constant, call the function
 include::{generated}/api/protos/clSetProgramSpecializationConstant.txt[]
 include::{generated}/api/version-notes/clSetProgramSpecializationConstant.asciidoc[]
 
-  * _program_ must be a valid OpenCL program created from an intermediate
-    language (e.g. SPIR-V).
+  * _program_ must be a valid OpenCL program with intermediate language (e.g.
+    SPIR-V), such as a program created with {clCreateProgramWithIL}, or a
+    program created with {clCreateProgramWithBinary} where the binary contains
+    intermediate language.
   * _spec_id_ identifies the specialization constant whose value will be
     set.
   * _spec_size_ specifies the size in bytes of the data pointed to by
@@ -9498,18 +9500,16 @@ For all other specialization constant types, _spec_size_ must match the size of 
 
 {clSetProgramSpecializationConstant} returns {CL_SUCCESS} if the function is
 executed successfully.
-
 Otherwise, it returns one of the following errors:
 
-  * {CL_INVALID_PROGRAM} if _program_ is not a valid program object created
-    from an intermediate language (e.g. SPIR-V), or if the intermediate
-    language does not support specialization constants.
+  * {CL_INVALID_PROGRAM} if _program_ is not a valid program object with
+    intermediate language (e.g. SPIR-V), or if the intermediate language does
+    not support specialization constants.
   * {CL_INVALID_OPERATION} if no devices associated with _program_ support
     intermediate language programs.
-  * {CL_COMPILER_NOT_AVAILABLE} if _program_ is created with
-    {clCreateProgramWithIL} and a compiler is not
-    available, i.e. {CL_DEVICE_COMPILER_AVAILABLE} specified in the
-    <<device-queries-table,Device Queries>> table is set to {CL_FALSE}.
+  * {CL_COMPILER_NOT_AVAILABLE} if a compiler is not available, i.e.
+    {CL_DEVICE_COMPILER_AVAILABLE} specified in the
+    <<device-queries-table,Device Queries>> table is {CL_FALSE}.
   * {CL_INVALID_SPEC_ID} if _spec_id_ is not a valid specialization constant
     identifier.
   * {CL_INVALID_VALUE} if _spec_size_ does not match the size of the
@@ -10435,18 +10435,19 @@ include::{generated}/api/version-notes/CL_PROGRAM_DEVICES.asciidoc[]
 
 include::{generated}/api/version-notes/CL_PROGRAM_SOURCE.asciidoc[]
   | {char_TYPE}[]
-      | Return the program source code specified by
-        {clCreateProgramWithSource}.
-        The source string returned is a concatenation of all source strings
-        specified to {clCreateProgramWithSource} with a null terminator.
+      | Return the program source code for _program_.
+
+        For programs created from source, this is a concatenation of all source
+        strings passed to {clCreateProgramWithSource} with a null terminator.
         The concatenation strips any nulls in the original source strings.
 
-        If _program_ is created using {clCreateProgramWithBinary},
+        For programs created using {clCreateProgramWithBinary},
         {clCreateProgramWithIL},
 ifdef::cl_khr_il_program[{clCreateProgramWithILKHR},]
-        or {clCreateProgramWithBuiltInKernels}, and no program source code is
-        stored in the binary, then the returned value may be a null string (zero
-        characters) or an empty string (a string with just the null terminator).
+        or {clCreateProgramWithBuiltInKernels}, if the program source code is
+        stored in the binary then it will be returned, otherwise the returned
+        value will be either a null string (zero characters) or an empty string
+        (a string with just the null terminator).
 
         The total number of characters that represents the program source
         code, including the null terminator, is returned in
@@ -10461,14 +10462,16 @@ ifdef::cl_khr_il_program[]
 include::{generated}/api/version-notes/CL_PROGRAM_IL_KHR.asciidoc[]
 endif::cl_khr_il_program[]
   | {char_TYPE}[]
-      | Returns the program IL for programs created with
-ifdef::cl_khr_il_program[{clCreateProgramWithILKHR} or]
-        {clCreateProgramWithIL}.
+      | Returns the program intermediate language for _program_.
 
-        If _program_ is created with {clCreateProgramWithSource},
-        {clCreateProgramWithBinary} or {clCreateProgramWithBuiltInKernels}
-        the memory pointed to by param_value will be unchanged and
-        _param_value_size_ret_ will be set to 0.
+        For programs created from IL, this is the IL passed to
+ifdef::cl_khr_il_program[{clCreateProgramWithIL} or {clCreateProgramWithILKHR}.]
+ifndef::cl_khr_il_program[{clCreateProgramWithIL}.]
+
+        For programs created using {clCreateProgramWithSource},
+        {clCreateProgramWithBinary}, or {clCreateProgramWithBuiltInKernels}, if
+        intermediate language is stored in the binary then it may be returned,
+        otherwise the returned value will be empty (zero bytes).
 | {CL_PROGRAM_BINARY_SIZES_anchor}
 
 include::{generated}/api/version-notes/CL_PROGRAM_BINARY_SIZES.asciidoc[]
@@ -10489,22 +10492,22 @@ include::{generated}/api/version-notes/CL_PROGRAM_BINARY_SIZES.asciidoc[]
 include::{generated}/api/version-notes/CL_PROGRAM_BINARIES.asciidoc[]
   | {unsigned_char_TYPE}*[]
       | Return the program binaries (could be an executable binary, compiled
-        binary or library binary) for all devices associated with program.
-        For each device in program, the binary returned can be the binary
-        specified for the device when program is created with
-        {clCreateProgramWithBinary} or it can be the executable binary
+        binary or library binary) for all devices associated with _program_.
+
+        For each device in _program_, the binary returned can be the binary
+        specified for the device when the program was created using
+        {clCreateProgramWithBinary}, or it can be an executable binary
         generated by {clBuildProgram} or {clLinkProgram}.
-        If _program_ is created with {clCreateProgramWithSource} or
+        If _program_ was created using {clCreateProgramWithSource} or
         {clCreateProgramWithIL}, the binary returned is the binary generated
         by {clBuildProgram}, {clCompileProgram} or {clLinkProgram}.
         The bits returned can be an implementation-specific intermediate
-        representation (a.k.a. IR) or device specific executable bits or
-        both.
+        representation, device specific executable code, or both.
         The decision on which information is returned in the binary is up to
         the OpenCL implementation.
 
-        param_value points to an array of `n` pointers allocated by the
-        caller, where `n` is the number of devices associated with program.
+        _param_value_ points to an array of `n` pointers allocated by the
+        caller, where `n` is the number of devices associated with _program_.
         The buffer sizes needed to allocate the memory that these `n`
         pointers refer to can be queried using the {CL_PROGRAM_BINARY_SIZES}
         query as described in this table.
@@ -10514,7 +10517,7 @@ include::{generated}/api/version-notes/CL_PROGRAM_BINARIES.asciidoc[]
         device, if there is a binary available.
         To find out which device the program binary in the array refers to,
         use the {CL_PROGRAM_DEVICES} query to get the list of devices.
-        There is a one-to-one correspondence between the array of n pointers
+        There is a one-to-one correspondence between the array of `n` pointers
         returned by {CL_PROGRAM_BINARIES} and array of devices returned by
         {CL_PROGRAM_DEVICES}.
 | {CL_PROGRAM_NUM_KERNELS_anchor}
