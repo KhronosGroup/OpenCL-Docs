@@ -101,8 +101,8 @@ using the following function:
 include::{generated}/api/protos/clIcdGetFunctionAddressForPlatformKHR.txt[]
 include::{generated}/api/version-notes/clIcdGetFunctionAddressForPlatformKHR.asciidoc[]
 
-  * _platform_ refers to the platform ID returned by {clIcdGetPlatformIDsKHR}
-  * _func_name_ name of an API entry point
+  * _platform_ is a platform returned by {clIcdGetPlatformIDsKHR}
+  * _func_name_ is the name of an API entry point
 
 {clIcdGetFunctionAddressForPlatformKHR} returns the address of the API entry
 point named by _func_name_. The pointer returned should be cast to a function
@@ -120,7 +120,7 @@ The `dispatch_data` field of a platform can be set using the following function:
 include::{generated}/api/protos/clIcdSetPlatformDispatchDataKHR.txt[]
 include::{generated}/api/version-notes/clIcdSetPlatformDispatchDataKHR.asciidoc[]
 
-  * _platform_ refers to the platform ID returned by {clIcdGetPlatformIDsKHR}
+  * _platform_ is a platform returned by {clIcdGetPlatformIDsKHR}
   * _dispatch_data_ is the value to set the `dispatch_data` field of the
     structure to
 
@@ -147,8 +147,7 @@ the function:
 include::{generated}/api/protos/clGetPlatformInfo.txt[]
 include::{generated}/api/version-notes/clGetPlatformInfo.asciidoc[]
 
-  * _platform_ refers to the platform ID returned by {clGetPlatformIDs} or can
-    be `NULL`.
+  * _platform_ is a platform returned by {clGetPlatformIDs} or can be `NULL`.
     If _platform_ is `NULL`, the behavior is implementation-defined.
   * _param_name_ is an enumeration constant that identifies the platform
     information being queried.
@@ -395,8 +394,7 @@ function footnote:[{fn-get-device-ids-all-or-subset}]:
 include::{generated}/api/protos/clGetDeviceIDs.txt[]
 include::{generated}/api/version-notes/clGetDeviceIDs.asciidoc[]
 
-  * _platform_ refers to the platform ID returned by {clGetPlatformIDs} or can
-    be `NULL`.
+  * _platform_ is a platform returned by {clGetPlatformIDs} or can be `NULL`.
     If _platform_ is `NULL`, the behavior is implementation-defined.
   * _device_type_ is a bitfield that identifies the type of OpenCL device.
     The _device_type_ can be used to query specific OpenCL devices or all OpenCL
@@ -1103,7 +1101,7 @@ include::{generated}/api/version-notes/CL_DEVICE_LOCAL_MEM_TYPE.asciidoc[]
 
 include::{generated}/api/version-notes/CL_DEVICE_LOCAL_MEM_SIZE.asciidoc[]
   | {cl_ulong_TYPE}
-      | Size of local memory region in bytes.
+      | The maximum amount of local memory available to each work-group, in bytes.
         The minimum value is 32 KB.
 | {CL_DEVICE_ERROR_CORRECTION_SUPPORT_anchor}
 
@@ -2314,6 +2312,21 @@ include::{generated}/api/version-notes/CL_DEVICE_CXX_FOR_OPENCL_NUMERIC_VERSION_
     | Returns the version of the C++ for OpenCL language supported by the
       device compiler.
 endif::cl_ext_cxx_for_opencl[]
+
+ifdef::cl_khr_cooperative_matrix[]
+| {CL_DEVICE_COOPERATIVE_MATRIX_POINTER_ALIGNMENT_KHR_anchor}
+
+include::{generated}/api/version-notes/CL_DEVICE_COOPERATIVE_MATRIX_POINTER_ALIGNMENT_KHR.asciidoc[]
+  | {cl_uint_TYPE}
+    | Returns the minimum pointer alignment in bytes required for cooperative matrix load/store operations.
+
+| {CL_DEVICE_COOPERATIVE_MATRIX_STRIDE_MULTIPLE_KHR_anchor}
+
+include::{generated}/api/version-notes/CL_DEVICE_COOPERATIVE_MATRIX_STRIDE_MULTIPLE_KHR.asciidoc[]
+  | {cl_uint_TYPE}
+    | Returns the size in bytes strides used in cooperative matrix load/store operations must be a multiple of.
+endif::cl_khr_cooperative_matrix[]
+
 |====
 
 OpenCL 3.0 or newer devices must report the following feature macros via
@@ -2452,6 +2465,136 @@ include::{generated}/api/structs/cl_device_pci_bus_info_khr.txt[]
   * _pci_function_ is the PCI device function identifier of the device.
 --
 endif::cl_khr_pci_bus_info[]
+
+ifdef::cl_khr_cooperative_matrix[]
+[open,refpage='clGetDeviceCooperativeMatrixInfoKHR',desc='Returns information about cooperative matrix for a device.',type='protos']
+--
+To return information about cooperative matrix for a device, call the function
+
+include::{generated}/api/protos/clGetDeviceCooperativeMatrixInfoKHR.txt[]
+include::{generated}/api/version-notes/clGetDeviceCooperativeMatrixInfoKHR.asciidoc[]
+
+  * _device_ may be a device returned by {clGetDeviceIDs} or a sub-device
+    created by {clCreateSubDevices}. If device is a sub-device, the specific
+    information for the sub-device will be returned.
+  * _param_name_ specifies the information to query.
+    The list of supported _param_name_ types and the information returned in
+    _param_value_ by {clGetDeviceCooperativeMatrixInfoKHR} is described in the
+    <<device-cooperative-matrix-info-table,Device Cooperative Matrix Queries>> table.
+  * _input_value_size_ is used to specify the size in bytes of memory pointed to
+    by _input_value_.
+    This size must be equal to the size of input type as described in the table below.
+  * _input_value_ is a pointer to memory where the appropriate parameterization
+    of the query is passed from.
+    If _input_value_ is `NULL`, it is ignored.
+  * _param_value_size_ specifies the size in bytes of memory pointed to by
+    _param_value_.
+    This size must be greater than or equal to the size of the return type
+    specified in the <<device-cooperative-matrix-info-table, Device Cooperative Matrix Queries>> table.
+    If _param_value_ is `NULL`, it is ignored.
+  * _param_value_ is a pointer to memory where the appropriate result being
+    queried is returned.
+    If _param_value_ is `NULL`, it is ignored.
+  * _param_value_size_ret_ returns the actual size in bytes of data being
+    queried by _param_name_.
+    If _param_value_size_ret_ is `NULL`, it is ignored.
+
+[[device-cooperative-matrix-info-table]]
+.List of supported param_names by {clGetDeviceCooperativeMatrixInfoKHR}
+[width="100%",cols="<25%,<25%,<25%,<25%",options="header"]
+|====
+| Device Cooperative Matrix Info | Input Type | Return Type | Description
+
+| {CL_DEVICE_COOPERATIVE_MATRIX_DEFAULT_SUB_GROUP_VARIANTS_KHR_anchor}
+
+include::{generated}/api/version-notes/CL_DEVICE_COOPERATIVE_MATRIX_DEFAULT_SUB_GROUP_VARIANTS_KHR.asciidoc[]
+  | -
+  | `cl_device_cooperative_matrix_variant_khr[]`
+    | Describe the list of cooperative matrix operation sub-group scope variants
+      supported by the device for the default sub-group size.
+
+| {CL_DEVICE_COOPERATIVE_MATRIX_SUB_GROUP_VARIANTS_KHR_anchor}
+
+include::{generated}/api/version-notes/CL_DEVICE_COOPERATIVE_MATRIX_SUB_GROUP_VARIANTS_KHR.asciidoc[]
+  | {cl_uint_TYPE}
+  | `cl_device_cooperative_matrix_variant_khr[]`
+    | Describe the list of cooperative matrix operation sub-group scope variants
+      supported by the device for the sub-group size provided via _input_value_.
+|====
+
+// refError
+
+{clGetDeviceCooperativeMatrixInfoKHR} returns {CL_SUCCESS} if the function is
+executed successfully.
+Otherwise, it returns one of the following errors:
+
+  * {CL_INVALID_DEVICE}
+  ** if _device_ is not a valid device
+  * {CL_INVALID_OPERATION}
+  ** if _device_ does not support the `cl_khr_cooperatrive_matrix` extension.
+  * {CL_INVALID_VALUE}
+  ** if _param_name_ is not one of the supported values
+  ** if the size in bytes specified by _param_value_size_ is less than size of
+    the return type specified in the
+    <<device-cooperative-matrix-info-table, Device Cooperative Matrix Queries>> table
+    and _param_value_ is not `NULL`.
+  ** if _param_name_ requires an _input_value_ and _input_value_ is `NULL`.
+  ** if _param_name_ requires an _input_value_ and the size in bytes specified by 
+    _input_value_size_ does not match the size of the input type specified in the
+    <<device-cooperative-matrix-info-table, Device Cooperative Matrix Queries>> table.
+  * {CL_OUT_OF_RESOURCES}
+  ** if there is a failure to allocate resources required by the OpenCL
+     implementation on the device.
+  * {CL_OUT_OF_HOST_MEMORY}
+  ** if there is a failure to allocate resources required by the OpenCL
+     implementation on the host.
+--
+
+[open,refpage='cl_device_cooperative_matrix_variant_khr',desc='Structure describing a supported cooperative matrix variant',type='structs']
+--
+[[cooperative-matrix-variant]]
+Each {cl_device_cooperative_matrix_variant_khr_TYPE} structure describes a
+single supported combination of matrix sizes, component types, and
+saturation behavior supported by a device for cooperative matrix multiply/add
+operations:
+
+include::{generated}/api/structs/cl_device_cooperative_matrix_variant_khr.txt[]
+
+ * _m_size_ is number of rows in matrices `A`, `C`, and `Result`.
+ * _n_size_ is number of columns in matrices `B`, `C`, and `Result`.
+ * _k_size_ is number of columns in matrix `A` and rows in matrix `B`.
+ * _a_type_ is the component type of matrix `A`, of type {cl_device_cooperative_matrix_component_type_khr_TYPE}.
+ * _b_type_ is the component type of matrix `B`, of type {cl_device_cooperative_matrix_component_type_khr_TYPE}.
+ * _c_type_ is the component type of matrix `C`, of type {cl_device_cooperative_matrix_component_type_khr_TYPE}.
+ * _result_type_ is the component type of matrix `Result`, of type {cl_device_cooperative_matrix_component_type_khr_TYPE}.
+ * _saturating_accumulation_ indicates whether the `SaturatingAccumulation`
+   operand to `OpCooperativeMatrixMulAddKHR` must be present. If it is
+   {CL_TRUE}, the `SaturatingAccumulation` operand must be present. If it
+   is {CL_FALSE}, the `SaturatingAccumulation` operand must not be present.
+--
+
+[open,refpage='cl_device_cooperative_matrix_component_type_khr',desc='Enumeration describing the component type of a cooperative matrix',type='defines']
+--
+The {cl_device_cooperative_matrix_component_type_khr_TYPE} enumeration
+describes the component type of a cooperative matrix:
+
+include::{generated}/api/defines/cl_device_cooperative_matrix_component_type_khr.txt[]
+
+ * {CL_DEVICE_COOPERATIVE_MATRIX_COMPONENT_TYPE_FP16_KHR_anchor} corresponds to SPIR-V `OpTypeFloat 16`.
+ * {CL_DEVICE_COOPERATIVE_MATRIX_COMPONENT_TYPE_FP32_KHR_anchor} corresponds to SPIR-V `OpTypeFloat 32`.
+ * {CL_DEVICE_COOPERATIVE_MATRIX_COMPONENT_TYPE_FP64_KHR_anchor} corresponds to SPIR-V `OpTypeFloat 64`.
+ * {CL_DEVICE_COOPERATIVE_MATRIX_COMPONENT_TYPE_SINT8_KHR_anchor} corresponds to SPIR-V `OpTypeInt 8 0`.
+ * {CL_DEVICE_COOPERATIVE_MATRIX_COMPONENT_TYPE_SINT16_KHR_anchor} corresponds to SPIR-V `OpTypeInt 16 0`.
+ * {CL_DEVICE_COOPERATIVE_MATRIX_COMPONENT_TYPE_SINT32_KHR_anchor} corresponds to SPIR-V `OpTypeInt 32 0`.
+ * {CL_DEVICE_COOPERATIVE_MATRIX_COMPONENT_TYPE_SINT64_KHR_anchor} corresponds to SPIR-V `OpTypeInt 64 0`.
+ * {CL_DEVICE_COOPERATIVE_MATRIX_COMPONENT_TYPE_UINT8_KHR_anchor} corresponds to SPIR-V `OpTypeInt 8 0`.
+ * {CL_DEVICE_COOPERATIVE_MATRIX_COMPONENT_TYPE_UINT16_KHR_anchor} corresponds to SPIR-V `OpTypeInt 16 0`.
+ * {CL_DEVICE_COOPERATIVE_MATRIX_COMPONENT_TYPE_UINT32_KHR_anchor} corresponds to SPIR-V `OpTypeInt 32 0`.
+ * {CL_DEVICE_COOPERATIVE_MATRIX_COMPONENT_TYPE_UINT64_KHR_anchor} corresponds to SPIR-V `OpTypeInt 64 0`.
+--
+
+endif::cl_khr_cooperative_matrix[]
+
 
 [open,refpage='clGetDeviceAndHostTimer',desc='Query synchronized host and device timestamps',type='protos']
 --
@@ -2627,7 +2770,8 @@ function
 include::{generated}/api/protos/clGetDeviceIDsFromDX9MediaAdapterKHR.txt[]
 include::{generated}/api/version-notes/clGetDeviceIDsFromDX9MediaAdapterKHR.asciidoc[]
 
-  * _platform_ refers to the platform ID returned by {clGetPlatformIDs}.
+  * _platform_ is a platform returned by {clGetPlatformIDs} or can be `NULL`.
+    If _platform_ is `NULL`, the behavior is implementation-defined.
   * _num_media_adapters_ specifies the number of media adapters.
   * _media_adapters_type_ is an array of _num_media_adapters_ entries.
     Each entry specifies the type of media adapter and must be one of the
@@ -2749,7 +2893,8 @@ device, call the function
 include::{generated}/api/protos/clGetDeviceIDsFromD3D10KHR.txt[]
 include::{generated}/api/version-notes/clGetDeviceIDsFromD3D10KHR.asciidoc[]
 
-  * _platform_ refers to the platform ID returned by {clGetPlatformIDs}.
+  * _platform_ is a platform returned by {clGetPlatformIDs} or can be `NULL`.
+    If _platform_ is `NULL`, the behavior is implementation-defined.
   * _d3d_device_source_ specifies the type of _d3d_object_, and must be one
     of the values shown in the
     <<d3d10-device-object-types-table, Direct3D 10 Object Types>> table.
@@ -2864,7 +3009,8 @@ device, call the function
 include::{generated}/api/protos/clGetDeviceIDsFromD3D11KHR.txt[]
 include::{generated}/api/version-notes/clGetDeviceIDsFromD3D11KHR.asciidoc[]
 
-  * _platform_ refers to the platform ID returned by {clGetPlatformIDs}.
+  * _platform_ is a platform returned by {clGetPlatformIDs} or can be `NULL`.
+    If _platform_ is `NULL`, the behavior is implementation-defined.
   * _d3d_device_source_ specifies the type of _d3d_object_, and must be one
     of the values shown in the
     <<d3d11-device-object-types-table, Direct3D 11 Object Types>> table.
@@ -4019,6 +4165,10 @@ Or, with the function:
 include::{generated}/api/protos/clGetExtensionFunctionAddress.txt[]
 include::{generated}/api/version-notes/clGetExtensionFunctionAddress.asciidoc[]
 
+  * _platform_ is a platform returned by {clGetPlatformIDs} or can be `NULL`.
+    If _platform_ is `NULL`, the behavior is implementation-defined.
+  * _func_name_ is the name of an extension API entry point
+
 The returned function pointer should be cast to a function pointer type matching
 the extension function's definition defined in the appropriate extension
 specification and header file.
@@ -4035,7 +4185,7 @@ platform or device.
 
 Since there is no way to qualify the {clGetExtensionFunctionAddressForPlatform}
 query with a device, the function pointer returned must work for all
-implementations of and extension on different devices for a platform.
+implementations of the extension on different devices for a platform.
 The behavior of calling a device extension function on a device not
 supporting that extension is undefined.
 
