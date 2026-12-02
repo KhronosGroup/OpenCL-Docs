@@ -255,6 +255,7 @@ server's OpenCL/api-docs repository.
         <type category="define">typedef <type>cl_uint</type>          <name>cl_mutable_command_info_khr</name>;</type>
         <type category="define">typedef <type>cl_uint</type>          <name>cl_command_buffer_update_type_khr</name>;</type>
         <type category="define">typedef <type>cl_bitfield</type>      <name>cl_device_fp_atomic_capabilities_ext</name>;</type>
+        <type category="define">typedef <type>cl_bitfield</type>      <name>cl_device_ocp_mxfp4_mxfp8_types_ext</name>;</type>
         <type category="define">typedef <type>cl_uint</type>          <name>cl_image_requirements_info_ext</name>;</type>
         <type category="define">typedef <type>cl_bitfield</type>      <name>cl_platform_command_buffer_capabilities_khr</name>;</type>
         <type category="define">typedef <type>cl_bitfield</type>      <name>cl_mutable_dispatch_asserts_khr</name>;</type>
@@ -1416,7 +1417,7 @@ server's OpenCL/api-docs repository.
         <enum bitpos="0"            name="CL_CONTEXT_WORKGROUP_PROTECTION_IMG"/>
         <enum bitpos="1"            name="CL_CONTEXT_ENHANCED_EVENT_EXECUTION_STATUS_IMG"/>
     </enums>
-    
+
     <enums name="cl_device_scheduling_controls_capabilities_img" vendor="IMG" type="bitmask">
         <enum bitpos="0"            name="CL_DEVICE_WORK_GROUP_SCHEDULING_ALGORITHM_LINEAR_ORDER_IMG"/>
         <enum bitpos="1"            name="CL_DEVICE_WORK_GROUP_SCHEDULING_ALGORITHM_MORTON_ORDER_IMG"/>
@@ -1559,6 +1560,14 @@ server's OpenCL/api-docs repository.
             <unused start="19" end="63"/>
     </enums>
 
+    <enums name="cl_device_ocp_mxfp4_mxfp8_types_ext" vendor="EXT" type="bitmask">
+        <enum bitpos="0"            name="CL_DEVICE_FLOAT_E2M1_EXT"/>
+        <enum bitpos="1"            name="CL_DEVICE_FLOAT_E4M3_EXT"/>
+        <enum bitpos="2"            name="CL_DEVICE_FLOAT_E5M2_EXT"/>
+        <enum bitpos="3"            name="CL_DEVICE_FLOAT_UE8M0_EXT"/>
+            <unused start="4" end="63"/>
+    </enums>
+
     <enums name="cl_device_kernel_clock_capabilities_khr" vendor="Khronos" type="bitmask">
         <enum bitpos="0"            name="CL_DEVICE_KERNEL_CLOCK_SCOPE_DEVICE_KHR"/>
         <enum bitpos="1"            name="CL_DEVICE_KERNEL_CLOCK_SCOPE_WORK_GROUP_KHR"/>
@@ -1577,6 +1586,8 @@ server's OpenCL/api-docs repository.
         <enum value="8"             name="CL_DEVICE_COOPERATIVE_MATRIX_COMPONENT_TYPE_UINT16_KHR"/>
         <enum value="9"             name="CL_DEVICE_COOPERATIVE_MATRIX_COMPONENT_TYPE_UINT32_KHR"/>
         <enum value="10"             name="CL_DEVICE_COOPERATIVE_MATRIX_COMPONENT_TYPE_UINT64_KHR"/>
+        <enum value="11"            name="CL_DEVICE_COOPERATIVE_MATRIX_COMPONENT_TYPE_FLOAT_E4M3_EXT"/>
+        <enum value="12"            name="CL_DEVICE_COOPERATIVE_MATRIX_COMPONENT_TYPE_FLOAT_E5M2_EXT"/>
     </enums>
 
     <enums name="cl_svm_free_flags_khr" vendor="Khronos" type="bitmask">
@@ -1774,7 +1785,10 @@ server's OpenCL/api-docs repository.
         <enum value="0x1079"        name="CL_DEVICE_COOPERATIVE_MATRIX_SUB_GROUP_VARIANTS_KHR"/>
         <enum value="0x107A"        name="CL_DEVICE_COOPERATIVE_MATRIX_POINTER_ALIGNMENT_KHR"/>
         <enum value="0x107B"        name="CL_DEVICE_COOPERATIVE_MATRIX_STRIDE_MULTIPLE_KHR"/>
-            <unused start="0x107C" end="0x107F" comment="Reserved for cl_device_info"/>
+        <enum value="0x107C"        name="CL_DEVICE_OCP_MXFP4_MXFP8_TYPES_EXT"/>
+        <enum value="0x107D"        name="CL_DEVICE_OCP_MXFP4_TYPES_FP_CONFIG_EXT"/>
+        <enum value="0x107E"        name="CL_DEVICE_OCP_MXFP8_TYPES_FP_CONFIG_EXT"/>
+            <unused start="0x107F" end="0x107F" comment="Reserved for cl_device_info"/>
         <enum value="0x1080"        name="CL_CONTEXT_REFERENCE_COUNT"/>
         <enum value="0x1081"        name="CL_CONTEXT_DEVICES"/>
         <enum value="0x1082"        name="CL_CONTEXT_PROPERTIES"/>
@@ -8319,6 +8333,26 @@ server's OpenCL/api-docs repository.
                 <enum name="CL_KERNEL_EXEC_INFO_LOCAL_MEMORY_BACKING_GLOBAL_ARM"/>
                 <enum name="CL_KERNEL_EXEC_INFO_LOCAL_MEMORY_BACKING_COMPUTE_UNIT_ARM"/>
                 <enum name="CL_KERNEL_EXEC_INFO_LOCAL_MEMORY_BACKING_AUTO_ARM"/>
+            </require>
+        </extension>
+        <extension name="cl_ext_ocp_mxfp4_mxfp8_types" revision="1.0.0" supported="opencl">
+            <require>
+                <type name="cl_device_ocp_mxfp4_mxfp8_types_ext"/>
+            </require>
+            <require comment="cl_device_info">
+                <enum name="CL_DEVICE_OCP_MXFP4_MXFP8_TYPES_EXT"/>
+                <enum name="CL_DEVICE_OCP_MXFP4_TYPES_FP_CONFIG_EXT"/>
+                <enum name="CL_DEVICE_OCP_MXFP8_TYPES_FP_CONFIG_EXT"/>
+            </require>
+            <require comment="cl_device_ocp_mxfp4_mxfp8_types_ext">
+                <enum name="CL_DEVICE_FLOAT_E2M1_EXT"/>
+                <enum name="CL_DEVICE_FLOAT_E4M3_EXT"/>
+                <enum name="CL_DEVICE_FLOAT_E5M2_EXT"/>
+                <enum name="CL_DEVICE_FLOAT_UE8M0_EXT"/>
+            </require>
+            <require depends="cl_khr_cooperative_matrix" comment="cl_device_cooperative_matrix_component_type_khr">
+                <enum name="CL_DEVICE_COOPERATIVE_MATRIX_COMPONENT_TYPE_FLOAT_E4M3_EXT"/>
+                <enum name="CL_DEVICE_COOPERATIVE_MATRIX_COMPONENT_TYPE_FLOAT_E5M2_EXT"/>
             </require>
         </extension>
     </extensions>

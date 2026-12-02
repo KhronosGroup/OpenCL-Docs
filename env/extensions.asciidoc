@@ -481,6 +481,86 @@ For *OpCooperativeMatrixLoadKHR* or *OpCooperativeMatrixStoreKHR*:
   matrix or {CL_DEVICE_COOPERATIVE_MATRIX_STRIDE_MULTIPLE_KHR}, divided by the
   size of the type pointed to by _Pointer_.
 
+ifdef::cl_ext_ocp_mxfp4_mxfp8_types[]
+==== `cl_ext_ocp_mxfp4_mxfp8_types`
+
+If the OpenCL environment supports the extension {cl_ext_ocp_mxfp4_mxfp8_types_EXT},
+then the environment must accept modules that declare use of the extensions
+`SPV_EXT_ocp_microscaling_types` and `SPV_EXT_float8` via *OpExtension*.
+
+If the OpenCL environment supports the extension {cl_ext_ocp_mxfp4_mxfp8_types_EXT}
+and use of the SPIR-V extensions `SPV_EXT_ocp_microscaling_types` and
+`SPV_EXT_float8` is declared in the module via *OpExtension*, then the
+environment must accept modules that declare the following SPIR-V capabilities:
+
+* *Float4EXT*,
+* *Float8EXT*,
+* *Float8UnsignedE8M0EXT*, and
+* *BitcastExtractEXT*.
+
+Additionally:
+
+  * Floating-point objects consumed or produced by `OpConvertFToU`,
+    `OpConvertFToS`, `OpConvertSToF`, or `OpConvertUToF` must not
+    have a `Float4E2M1EXT`, `Float8E4M3EXT`, `Float8E5M2EXT`,
+    or `Float8UnsignedE8M0EXT` encoding.
+  * If the object consumed by `OpFConvert` has a `Float8UnsignedE8M0EXT`
+    encoding, then the `Result` `Type` must have an IEEE 754 encoding.
+  * The `Result` `Type` operand of `OpBitcastExtractEXT` must be
+    `OpTypeFloat` with a `Float4E2M1EXT` encoding.
+  * The `Base` operand of `OpBitcastExtractEXT` must be a scalar
+    or vector integer type.
+  * `OpFConvert` instructions that produce or consume a `Float4E2M1EXT`,
+    `Float8E4M3EXT`, or `Float8E5M2EXT` encoded object may be decorated with
+    a *FPRoundingMode* decoration to select the rounding mode used for the
+    conversion.
+  * If the environment supports the `{opencl_c_ext_mxfp4_conversion_rounding_modes}`
+    feature macro, the environment must accept a
+    *FPRoundingMode* of
+     ** `RTE` if the value returned by the query for {CL_DEVICE_OCP_MXFP4_TYPES_FP_CONFIG_EXT} includes {CL_FP_ROUND_TO_NEAREST};
+     ** `RTZ` if the value returned by the query for {CL_DEVICE_OCP_MXFP4_TYPES_FP_CONFIG_EXT} includes {CL_FP_ROUND_TO_ZERO};
+     ** `RTP` or `RTN` if the value returned by the query for {CL_DEVICE_OCP_MXFP4_TYPES_FP_CONFIG_EXT} includes {CL_FP_ROUND_TO_INF}
+    for conversions to and from an object with the `Float4E2M1EXT` encoding.
+  * If the environment supports the `{opencl_c_ext_mxfp8_conversion_rounding_modes}`
+    feature macro, the environment must accept a
+    *FPRoundingMode* of
+     ** `RTE` if the value returned by the query for {CL_DEVICE_OCP_MXFP8_TYPES_FP_CONFIG_EXT} includes {CL_FP_ROUND_TO_NEAREST};
+     ** `RTZ` if the value returned by the query for {CL_DEVICE_OCP_MXFP8_TYPES_FP_CONFIG_EXT} includes {CL_FP_ROUND_TO_ZERO};
+     ** `RTP` or `RTN` if the value returned by the query for {CL_DEVICE_OCP_MXFP8_TYPES_FP_CONFIG_EXT} includes {CL_FP_ROUND_TO_INF}
+    for conversions to and from an object with the `Float8E4M3EXT` or `Float8E5M2EXT` encoding.
+  * If no rounding mode is specified explicitly, then the default rounding mode for conversions to an object with
+  the `Float4E2M1EXT` encoding is *RTE* if the value returned by the query for {CL_DEVICE_OCP_MXFP4_TYPES_FP_CONFIG_EXT} includes {CL_FP_ROUND_TO_NEAREST}, or *RTZ* otherwise.
+  * If no rounding mode is specified explicitly, then the default rounding mode for conversions to an object with
+  the `Float8E4M3EXT` or `Float8E5M2EXT` encoding is *RTE* if the value returned by the query for {CL_DEVICE_OCP_MXFP8_TYPES_FP_CONFIG_EXT} includes {CL_FP_ROUND_TO_NEAREST}, or *RTZ* otherwise.
+  * If the source value to be converted is a denormalized number and denormals may be flushed to zero for the source type,
+    `OpFConvert` instructions that produce a `Float4E2M1EXT`,
+    `Float8E4M3EXT`, or `Float8E5M2EXT` encoded object may flush the result to zero.
+  * If the result value of `OpFConvert` instructions that consume a `Float4E2M1EXT`,
+    `Float8E4M3EXT`, or `Float8E5M2EXT` encoded object is a denormalized number and denormals may be flushed to zero for the result type, then the result may be flushed to zero.
+  * In all other cases, denormalized values must be preserved.
+
+ifdef::cl_khr_cooperative_matrix[]
+If the OpenCL environment supports both {cl_ext_ocp_mxfp4_mxfp8_types_EXT} and
+{cl_khr_cooperative_matrix_EXT}, and the
+{CL_DEVICE_COOPERATIVE_MATRIX_DEFAULT_SUB_GROUP_VARIANTS_KHR} or
+{CL_DEVICE_COOPERATIVE_MATRIX_SUB_GROUP_VARIANTS_KHR} query returns at least
+one variant with a component type of
+{CL_DEVICE_COOPERATIVE_MATRIX_COMPONENT_TYPE_FLOAT_E4M3_EXT} or
+{CL_DEVICE_COOPERATIVE_MATRIX_COMPONENT_TYPE_FLOAT_E5M2_EXT}, then the
+environment must accept modules that declare use of the extensions
+`SPV_EXT_float8` and `SPV_KHR_cooperative_matrix` via *OpExtension* and
+declare the following SPIR-V capability:
+
+* *Float8CooperativeMatrixEXT*
+
+The requirements described for {cl_khr_cooperative_matrix_EXT} apply to
+cooperative matrices with a `Float8E4M3EXT` or `Float8E5M2EXT` component type,
+where the component type matches
+{CL_DEVICE_COOPERATIVE_MATRIX_COMPONENT_TYPE_FLOAT_E4M3_EXT} or
+{CL_DEVICE_COOPERATIVE_MATRIX_COMPONENT_TYPE_FLOAT_E5M2_EXT} respectively.
+endif::cl_khr_cooperative_matrix[]
+endif::cl_ext_ocp_mxfp4_mxfp8_types[]
+
 === Embedded Profile Extensions
 
 ==== `cles_khr_int64`

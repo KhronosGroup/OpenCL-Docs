@@ -255,6 +255,33 @@ ifdef::cl_ext_image_unsigned_10x6_12x4_14x2[]
 `CLK_UNORM_12X4_EXT`, or `CLK_UNORM_14X2_EXT` from `get_image_channel_data_type`.
 endif::cl_ext_image_unsigned_10x6_12x4_14x2[]
 
+ifdef::cl_ext_ocp_mxfp4_mxfp8_types[]
+| {opencl_c_ext_float_e2m1}
+| The OpenCL C compiler supports types and built-in functions with the floate2m1 type.
+
+| {opencl_c_ext_float_e4m3}
+| The OpenCL C compiler supports types and built-in functions with the floate4m3 type.
+
+| {opencl_c_ext_float_e5m2}
+| The OpenCL C compiler supports types and built-in functions with the floate5m2 type.
+
+| {opencl_c_ext_float_ue8m0}
+| The OpenCL C compiler supports types and built-in functions with the floatue8m0 type.
+
+| {opencl_c_ext_mxfp4_conversion_rounding_modes}
+| The OpenCL C compiler supports explicit conversions to and from
+`floate2m1` with all rounding modes.
+OpenCL C compilers that define the {opencl_c_ext_mxfp4_conversion_rounding_modes}
+feature macro must also define the {opencl_c_ext_float_e2m1} feature macro.
+
+| {opencl_c_ext_mxfp8_conversion_rounding_modes}
+| The OpenCL C compiler supports explicit conversions to and from
+`floate4m3` and `floate5m2` with all rounding modes.
+OpenCL C compilers that define the {opencl_c_ext_mxfp8_conversion_rounding_modes}
+feature macro must also define at least one of the
+{opencl_c_ext_float_e4m3}, {opencl_c_ext_float_e5m2} feature macros.
+endif::cl_ext_ocp_mxfp4_mxfp8_types[]
+
 |====
 
 In OpenCL C 3.0 or newer, feature macros must expand to the value `1` if the
@@ -1165,6 +1192,85 @@ data type available to the application:
 --
 
 
+ifdef::cl_ext_ocp_mxfp4_mxfp8_types[]
+[[microscaling-data-types]]
+=== Microscaling Data Types
+
+The following table describes the list of scalar and vector microscaling data
+types.
+
+The vector data type is defined with the type name, i.e. `floate2m1`,
+`floate4m3`, `floate5m2`, or `floatue8m0` followed by a suffix `vec__n__` that
+defines the number of elements in the vector.
+Supported values of _n_ are 2, 3, 4, 8, and 16 for all vector data types.
+
+[[table-mxfp-data-types]]
+.Microscaling Data Types
+[cols=",",options="header",]
+|====
+| Type | Description
+| `floate2m1`
+    | A floating-point number with a leading sign bit, 2 exponent bits,
+      and 1 mantissa bit.
+      The `floate2m1` data type must conform to the OCP FP4 E2M1
+      storage format.
+| `floate4m3`
+    | A floating-point number with a leading sign bit, 4 exponent bits,
+      and 3 mantissa bits.
+      The `floate4m3` data type must conform to the OCP FP8 E4M3
+      storage format.
+| `floate5m2`
+    | A floating-point number with a leading sign bit, 5 exponent bits,
+      and 2 mantissa bits.
+      The `floate5m2` data type must conform to the OCP FP8 E5M2
+      storage format.
+| `floatue8m0`
+    | A floating-point number with no sign bit, 8 exponent bits,
+      and no mantissa bits, used as a scale factor in microscaling formats.
+      The `floatue8m0` data type must conform to the OCP FP8 E8M0
+      storage format.
+| `floate2m1vec__n__`
+    | A vector of _n_ floate2m1 values.
+| `floate4m3vec__n__`
+    | A vector of _n_ floate4m3 values.
+| `floate5m2vec__n__`
+    | A vector of _n_ floate5m2 values.
+| `floatue8m0vec__n__`
+    | A vector of _n_ floatue8m0 values.
+|====
+
+The built-in vector data types are also declared as appropriate types in the
+OpenCL API (and header files) that can be used by an application.
+The following table describes the microscaling data type in the OpenCL C
+programming language and the corresponding data type available to the
+application:
+
+[cols=",",options="header",]
+|====
+| Type in OpenCL Language    | API type for application
+| `floate2m1`                | `cl_floate2m1`
+| `floate4m3`                | `cl_floate4m3`
+| `floate5m2`                | `cl_floate5m2`
+| `floatue8m0`               | `cl_floatue8m0`
+| `floate2m1vec__n__`        | `cl_floate2m1vec__n__`
+| `floate4m3vec__n__`        | `cl_floate4m3vec__n__`
+| `floate5m2vec__n__`        | `cl_floate5m2vec__n__`
+| `floatue8m0vec__n__`       | `cl_floatue8m0vec__n__`
+|====
+
+ifdef::cl_khr_cooperative_matrix[]
+If the {cl_khr_cooperative_matrix_EXT} extension macro is supported,
+`floate4m3` and `floate5m2` may be used as the base component type of a
+cooperative matrix, provided that the {opencl_c_ext_float_e4m3} or
+{opencl_c_ext_float_e5m2} feature macro, respectively, is defined.
+The operators that are not supported on these types are also not supported on
+cooperative matrices with these component types, and conversions between
+cooperative matrices are only supported when the corresponding scalar
+conversion is supported.
+endif::cl_khr_cooperative_matrix[]
+endif::cl_ext_ocp_mxfp4_mxfp8_types[]
+
+
 [[reserved-data-types]]
 === Reserved Data Types
 
@@ -1607,6 +1713,12 @@ Implicit conversions between built-in vector data types are disallowed.
 Implicit conversions for pointer types follow the rules described in the
 <<C99-spec,C99 Specification>>.
 
+ifdef::cl_ext_ocp_mxfp4_mxfp8_types[]
+Implicit conversion between scalar built-in types and microscaling types
+defined in <<table-mxfp-data-types,Microscaling Data Types>> are not supported.
+
+endif::cl_ext_ocp_mxfp4_mxfp8_types[]
+
 
 [[explicit-casts]]
 === Explicit Casts
@@ -1742,6 +1854,81 @@ destTypen convert_destTypen<_sat><_roundingMode>(sourceTypen)
 ----------
 
 where `destTypen` is the n-element destination vector type and `sourceTypen` is the n-element source vector type.
+
+ifdef::cl_ext_ocp_mxfp4_mxfp8_types[]
+Explicit conversions between microscaling and standard floating-point types
+are supported as listed in the table below.
+
+[[table-mxfp-explicit-conversions]]
+.Supported scalar explicit conversions for Microscaling types
+[width="100%",cols="<34%,<66%",options="header"]
+|====
+| Types of expression     | Can be converted to and from
+| `floate2m1`             | `half` footnote:[{fn-half-supported}], `float`, `double` footnote:[{fn-double-supported}]
+| `floate4m3`             | `half` footnote:[{fn-half-supported}], `float`, `double` footnote:[{fn-double-supported}]
+| `floate5m2`             | `half` footnote:[{fn-half-supported}], `float`, `double` footnote:[{fn-double-supported}]
+| `floatue8m0`            | none
+|====
+
+(and all corresponding vector variants)
+
+Explicit conversions between different microscaling types are not supported.
+
+The full form of the conversion functions to and from microscaling types is:
+
+[source,opencl_c]
+----------
+destType<n> convert_destType<n><_sat>(sourceType<n>)
+----------
+
+For these functions, for the names in angle brackets (`<>`):
+
+* `<n>` indicates the number of vector elements and may be 2, 3, 4, 8, 16,
+plus any additional sizes enabled by features, or absent for a scalar conversion.
+
+For a vector conversion, the conversion is performed for the individual
+components of the vector.
+
+* `<_sat>` indicates whether the conversion is saturated.
+When `<_sat>` is absent,
+ - conversion to `floate2m1` converts out-of-range values and infinities
+ to an implementation defined value;
+ - conversion to `floate4m3` converts out-of-range values and
+infinity to NaNs;
+ - conversion to `floate5m2` converts out-of-range values and
+infinity to infinity with a sign that matches that of the input value.
+
+When `<_sat>` is present, out-of-range values and infinity are converted to the
+largest normal (i.e. non-infinite) value with matching sign representable by the
+destination type.
+
+Conversion to `floate2m1` converts NaNs to an implementation defined value.
+Conversion to `floate4m3` and `floate5m2` converts NaNs to NaNs.
+
+These conversions are performed with the default rounding mode.
+
+When the {opencl_c_ext_mxfp4_conversion_rounding_modes} or
+{opencl_c_ext_mxfp8_conversion_rounding_modes} feature macro is defined,
+the full form of the conversion functions to and from microscaling types is:
+
+[source,opencl_c]
+----------
+destType<n> convert_destType<n><_sat><_roundingMode>(sourceType<n>)
+----------
+
+For these functions, `<_roundingMode>` indicates the rounding mode for the
+conversion and may be one of rounding mode modifiers described in the
+<<table-rounding-mode,Rounding Modes>> table.
+
+For all conversions to `floate2m1`, `floate4m3` and `floate5m2`, if the source value is
+a denormalized number and denormals may be flushed to zero, then the result of the
+conversion may be flushed to zero.
+
+For conversions from `floate2m1`, `floate4m3` and `floate5m2`, if the result of the
+conversion is a denormalized number and denormals may be flushed to zero, then
+the result of the conversion may be flushed to zero.
+
+endif::cl_ext_ocp_mxfp4_mxfp8_types[]
 
 
 [[data-types]]
@@ -1981,6 +2168,43 @@ float4 f;
 // Legal. g.xyz will have same values as f.xyz. g.w is undefined
 float3 g = as_float3(f);
 ----------
+
+ifdef::cl_ext_ocp_mxfp4_mxfp8_types[]
+The *as_type*() and *as_type__n__*() operators may also be used with
+microscaling data types defined in <<table-mxfp-data-types,Microscaling Data
+Types>>, provided the operand and result types have the same total size in
+bytes.
+The 8-bit microscaling types (`floate4m3`, `floate5m2`, `floatue8m0`)
+are each 1 byte and may be reinterpreted as `uchar` or `char`, and vice versa.
+Vectors of 8-bit microscaling types may be reinterpreted as vectors of
+`uchar` or `char` of the same element count.
+
+For the sub-byte microscaling type `floate2m1`, vectors whose total size is a
+whole number of bytes may be reinterpreted as integer types of the same size.
+The following table shows some of the valid *as_type*() conversions for the
+sub-byte microscaling type:
+
+[cols="1,1",options="header",]
+|====
+| Microscaling type | Equivalent integer type
+| `floate2m1vec2` (2 * 4 bits = 1 byte)  | `uchar` or `char`
+| `floate2m1vec4` (4 * 4 bits = 2 bytes) | `ushort` or `short`
+| `floate2m1vec8` (8 * 4 bits = 4 bytes) | `uint` or `int`
+|====
+
+Examples:
+
+[source,opencl_c]
+----------
+// Load 8 floate2m1 values packed into a uint from global memory
+uint packed = *ptr;
+floate2m1vec8 vals = as_floate2m1vec8(packed);
+
+// Reinterpret a floate5m2 scalar as uchar
+floate5m2 x;
+uchar bits = as_uchar(x);
+----------
+endif::cl_ext_ocp_mxfp4_mxfp8_types[]
 --
 
 
@@ -2094,6 +2318,21 @@ endif::refpageOnly[]
 
 [open,refpage='arithmeticOperators',desc='Arithmetic Operators',type='freeform',spec='clang',anchor='operators-arithmetic',xrefs='operators']
 --
+ifdef::cl_ext_ocp_mxfp4_mxfp8_types[]
+The arithmetic operators (this section), unary operators
+(<<operators-unary, Unary Operators>>), pre- and post-operators
+(<<operators-pre-post, Pre- and Post-Operators>>), relational operators
+(<<operators-relational, Relational Operators>>), equality operators
+(<<operators-equality, Equality Operators>>), bitwise operators
+(<<operators-bitwise, Bitwise Operators>>), logical operators
+(<<operators-logical, Logical Operators>>), the unary logical operator
+(<<operators-unary-logical, Unary Logical Operator>>), and shift operators
+(<<operators-shift, Shift Operators>>) are not supported on microscaling data
+types defined in <<table-mxfp-data-types,Microscaling Data Types>> or vectors
+of those types.
+Using these operators with microscaling types results in a compilation error.
+endif::cl_ext_ocp_mxfp4_mxfp8_types[]
+
 The arithmetic operators add (*+++*), subtract (*-*), multiply (*+*+*) and
 divide (*/*) operate on built-in integer and floating-point scalar, and
 vector data types.
@@ -2379,6 +2618,14 @@ vector and the other is a scalar and the scalar may be subject to the usual
 arithmetic conversion to the element type used by the vector operand and
 widened to the same type as the vector type.
 This resulting matching type is the type of the entire expression.
+
+ifdef::cl_ext_ocp_mxfp4_mxfp8_types[]
+The first expression (_exp1_) of the ternary selection operator must not be a
+microscaling data type defined in <<table-mxfp-data-types,Microscaling Data
+Types>> or a vector of those types.
+The second and third expressions may be microscaling types provided their
+types match (or can be made to match via an implicit conversion).
+endif::cl_ext_ocp_mxfp4_mxfp8_types[]
 --
 
 
@@ -2455,6 +2702,15 @@ The behavior of applying the `sizeof` operator to the `bool`, `image2d_t`,
 `event_t` types is implementation-defined.  Additionally, the behavior of
 applying the `sizeof` operator to a pipe object (a type with the `pipe` type
 specifier keyword) is implementation-defined.
+
+ifdef::cl_ext_ocp_mxfp4_mxfp8_types[]
+The `sizeof` operator may be applied to microscaling data types defined in
+<<table-mxfp-data-types,Microscaling Data Types>>.
+For the 8-bit types (`floate4m3`, `floate5m2`, `floatue8m0`) and their vector
+types, `sizeof` returns the size in bytes as expected.
+For the sub-byte type `floate2m1` and its vector types, the behavior of
+`sizeof` is implementation-defined.
+endif::cl_ext_ocp_mxfp4_mxfp8_types[]
 --
 
 
@@ -2466,6 +2722,11 @@ specifier keyword) is implementation-defined.
 The comma (*,*) operator operates on expressions by returning the type and
 value of the right-most expression in a comma separated list of expressions.
 All expressions are evaluated, in order, from left to right.
+
+ifdef::cl_ext_ocp_mxfp4_mxfp8_types[]
+The comma operator is supported for microscaling data types defined in
+<<table-mxfp-data-types,Microscaling Data Types>> and vectors of those types.
+endif::cl_ext_ocp_mxfp4_mxfp8_types[]
 --
 
 
@@ -2481,6 +2742,13 @@ If the operand has type "pointer to __type__", the result has type
 "__type__".
 If an invalid value has been assigned to the pointer, the behavior of the unary
 *+*+* operator is undefined footnote:[{fn-pointer-invalid-value-indirection}].
+
+ifdef::cl_ext_ocp_mxfp4_mxfp8_types[]
+The indirection operator may be applied to microscaling data types defined in
+<<table-mxfp-data-types,Microscaling Data Types>>, subject to the address
+space restrictions described in
+<<address-space-qualifiers,Address Space Qualifiers>>.
+endif::cl_ext_ocp_mxfp4_mxfp8_types[]
 --
 
 
@@ -2502,6 +2770,13 @@ result is as if the *&* operator were removed and the *[]* operator were
 changed to a *+* operator.
 Otherwise, the result is a pointer to the object designated by its
 operand footnote:[{fn-address-operator-result}].
+
+ifdef::cl_ext_ocp_mxfp4_mxfp8_types[]
+The address operator may be applied to microscaling data types defined in
+<<table-mxfp-data-types,Microscaling Data Types>>, subject to the address
+space restrictions described in
+<<address-space-qualifiers,Address Space Qualifiers>>.
+endif::cl_ext_ocp_mxfp4_mxfp8_types[]
 --
 
 
@@ -2565,6 +2840,17 @@ operator _op_ and assignment (*=*).
 Except for the `sizeof` operator, the `half` data type cannot be used with
 any of the operators described in this section.
 ====
+
+ifdef::cl_ext_ocp_mxfp4_mxfp8_types[]
+The simple assignment operator (`=`) is supported for microscaling data types
+defined in <<table-mxfp-data-types,Microscaling Data Types>> and vectors of
+those types, provided the left-hand side and right-hand side have the same
+microscaling type.
+Compound assignment operators (`+=`, `-=`, `*=`, `/=`, `%=`, `<<=`, `>>=`,
+`&=`, `|=`, `^=`) are not supported on microscaling types, as the
+corresponding arithmetic, shift, and bitwise operators are not supported on
+those types.
+endif::cl_ext_ocp_mxfp4_mxfp8_types[]
 --
 
 
@@ -2842,6 +3128,17 @@ kernel void foo(...)
 }
 ----------
 --
+
+ifdef::cl_ext_ocp_mxfp4_mxfp8_types[]
+The sub-byte microscaling type `floate2m1` (and vectors of that type) must not
+be declared in the `+__global+`, `+__local+`, `+__constant+` address spaces.
+The 8-bit microscaling types `floate4m3`, `floate5m2`, and `floatue8m0` may be
+declared in the `+__global+`, `+__local+`, `+__constant+` address spaces.
+
+All microscaling data types defined in <<table-mxfp-data-types,Microscaling
+Data Types>> may be used as `+__private+` variables, function parameters, and
+function return values.
+endif::cl_ext_ocp_mxfp4_mxfp8_types[]
 
 [[the-generic-address-space]]
 === The Generic Address Space
@@ -3827,6 +4124,11 @@ kernel void my_func(image2d_t img, global float *a)
 
 [open,refpage='restrictions',desc='Restrictions',type='freeform',spec='clang',anchor='restrictions']
 --
+
+ifdef::cl_ext_ocp_mxfp4_mxfp8_types[]
+The sub-byte microscaling type `floate2m1` (and vectors of that type) must not
+be used as kernel arguments.
+endif::cl_ext_ocp_mxfp4_mxfp8_types[]
 
 [loweralpha]
   . The use of pointers is somewhat restricted.
@@ -7300,7 +7602,54 @@ The pointer argument p can be a pointer to `global`, `local`, `constant`, or
 The vector data load and store functions variants that take pointer
 arguments which point to the generic address space are also supported.
 ====
+
+ifdef::cl_ext_ocp_mxfp4_mxfp8_types[]
+Microscaling data types defined in <<table-mxfp-data-types,Microscaling Data
+Types>> are not directly supported as `gentype` arguments to *vload__n__* and
+*vstore__n__*.
+For the 8-bit microscaling types (`floate4m3`, `floate5m2`, `floatue8m0`),
+use *vload__n__* and *vstore__n__* with `uchar` pointers and reinterpret the
+loaded values using *as_type*().
+For the sub-byte microscaling type `floate2m1`, use *as_type*() to pack and
+unpack values as described in
+<<reinterpreting-types-using-as_type-and-as_typen,Reinterpreting Types Using
+as_type() and as_typen()>>.
+endif::cl_ext_ocp_mxfp4_mxfp8_types[]
 --
+
+ifdef::cl_ext_ocp_mxfp4_mxfp8_types[]
+[[microscaling-bitcast-extract-functions]]
+=== Microscaling Bitcast Extract Functions
+
+The following built-in function extracts bits from a `uchar` or `uchar__n__`
+value and bitcasts them to the sub-byte microscaling type `floate2m1`.
+
+The generic type name `ugentype` indicates that the function can take
+`uchar`, `uchar2`, `uchar3`, `uchar4`, `uchar8`, or `uchar16` as the type for
+the _value_ argument.
+
+The generic type name `genFE2M1Type` indicates that the function can return
+`floate2m1` or `floate2m1vec__n__` where _n_ matches the number of elements in
+`ugentype`.
+
+For each component of the result, a number of bits equal to the result
+component size starting from _offset_ (counting from least to most significant
+bit) are extracted from the corresponding component of _value_ and bitcast to
+the corresponding component of the result type.
+
+The behavior is undefined if _offset_ + _component_size_ > 8, where
+_component_size_ is 4 for `genFE2M1Type`.
+
+[[table-mxfp-bitcast-extract]]
+.Built-in Microscaling Bitcast Extract Functions
+[cols=",",options="header",]
+|====
+| Function | Description
+| genFE2M1Type *bitcast_extract*(ugentype _value_, uint _offset_)
+    | For each component, extract 4 bits from the corresponding component of
+      _value_ starting at bit _offset_ and bitcast to `floate2m1`.
+|====
+endif::cl_ext_ocp_mxfp4_mxfp8_types[]
 
 
 [[synchronization-functions]]
