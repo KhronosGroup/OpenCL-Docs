@@ -1,0 +1,159 @@
+// Copyright 2018-2026 The Khronos Group Inc.
+// SPDX-License-Identifier: CC-BY-4.0
+
+include::{generated}/meta/{refprefix}cl_ext_ocp_mxfp4_mxfp8_types.txt[]
+
+=== Other Extension Metadata
+
+*Last Modified Date*::
+    2026-12-02
+*IP Status*::
+    No known IP claims.
+*Interactions and External Dependencies*::
+  - This extension interacts with {cl_khr_cooperative_matrix_EXT}.
+*Contributors*::
+  - Alexander Galazin, Qualcomm
+  - Kevin Petit, Arm Ltd.
+  - Ben Ashbaugh, Intel
+  - Contributors to VK_EXT_shader_ocp_microscaling_types
+
+=== Description
+
+The `cl_ext_ocp_mxfp4_mxfp8_types` extension adds the `floate2m1`, `floate4m3`,
+`floate5m2`, and `floatue8m0` floating-point data types described in the
+"OCP Microscaling Formats v1.0" specification
+(https://www.opencompute.org/documents/ocp-microscaling-formats-mx-v1-0-spec-final-pdf).
+
+These types cover the OCP FP4 E2M1 (Microscaling FP4), OCP FP8 E4M3
+(Microscaling FP8), OCP FP8 E5M2 (Microscaling FP8), and OCP FP8 E8M0 (scale
+factor) formats.
+They are primarily intended for machine learning usage and only a limited set
+of operations are supported, including loading from and storing to memory and
+conversion to other floating-point types.
+
+This extension depends on `SPV_EXT_ocp_microscaling_types` and `SPV_EXT_float8`
+for implementations that support SPIR-V.
+
+include::{generated}/meta/interfaces/cl_ext_ocp_mxfp4_mxfp8_types.txt[]
+
+=== Interactions With Other Extensions
+
+If {cl_khr_cooperative_matrix_EXT} is supported,
+{CL_DEVICE_COOPERATIVE_MATRIX_COMPONENT_TYPE_FLOAT_E4M3_EXT} and
+{CL_DEVICE_COOPERATIVE_MATRIX_COMPONENT_TYPE_FLOAT_E5M2_EXT} may be returned
+as component types of the cooperative matrix variants reported by
+{clGetDeviceCooperativeMatrixInfoKHR}, and `floate4m3` and `floate5m2` may be
+used as the component type of cooperative matrices.
+
+=== Issues
+
+None.
+
+=== Conformance tests
+
+. Test the new device queries
+  - Check that the {CL_DEVICE_OCP_MXFP4_MXFP8_TYPES_EXT},
+    {CL_DEVICE_OCP_MXFP4_TYPES_FP_CONFIG_EXT} and
+    {CL_DEVICE_OCP_MXFP8_TYPES_FP_CONFIG_EXT} queries can be performed
+    successfully, that only defined bits are returned, and that repeating each
+    query returns the same value.
+  - Check that {CL_DEVICE_FLOAT_E2M1_EXT} is reported if and only if the
+    {opencl_c_ext_float_e2m1} feature macro is defined by the device compiler,
+    and likewise for {CL_DEVICE_FLOAT_E4M3_EXT}, {CL_DEVICE_FLOAT_E5M2_EXT} and
+    {CL_DEVICE_FLOAT_UE8M0_EXT}.
+  - Check that {CL_DEVICE_OCP_MXFP4_TYPES_FP_CONFIG_EXT} reports
+    `CL_FP_ROUND_TO_NEAREST` when the
+    {opencl_c_ext_mxfp4_conversion_rounding_modes} feature macro is defined, and
+    that {CL_DEVICE_OCP_MXFP8_TYPES_FP_CONFIG_EXT} does the same when the
+    {opencl_c_ext_mxfp8_conversion_rounding_modes} feature macro is defined.
+  - Check that a program using a type or a rounding mode whose corresponding
+    feature macro is not defined fails to build.
+
+. Test the representation of the new types
+  - Write every representable bit pattern of the 4-bit and 8-bit types from the
+    host, read them back in a kernel using *as_type*() and *bitcast_extract*(),
+    and check that the values, including signed zeros, denormals, infinities
+    and NaNs where representable, are unmodified.
+  - Check that `floate2m1` has no infinity and no NaN encoding, that
+    `floate4m3` has no infinity encoding, and that `floatue8m0` has no sign
+    bit, no zero encoding, no infinity encoding and only the reserved NaN
+    encoding.
+  - For `floate2m1`, check the packing of `floate2m1vec2`, `floate2m1vec4` and
+    `floate2m1vec8` values into `uchar`, `ushort` and `uint` respectively, and
+    check *bitcast_extract*() for every valid bit _offset_ within the source
+    `uchar` or `uchar__n__` value.
+  - For all types, check `sizeof` and the alignment of the scalar and vector
+    types, and check that vector component accessors, including swizzles and
+    the three-component vector layout, select the expected elements.
+
+. Test explicit conversions
+  - For every supported conversion listed in
+    <<table-mxfp-explicit-conversions,Supported scalar explicit conversions for
+    Microscaling types>>, and all corresponding vector variants of length 2, 3,
+    4, 8 and 16, compare the result of *convert_*() against a reference
+    implementation for the full set of representable source values for the
+    4-bit and 8-bit types, and for a set of random and edge-case values
+    (largest normal, smallest normal, smallest denormal, signed zeros,
+    infinities and NaNs) for `half`, `float` and `double` sources.
+  - Check the handling of out-of-range values, infinities and NaNs with and
+    without the `_sat` modifier as described in the specification, allowing for
+    implementation-defined results where the specification permits them.
+  - Check that denormal results are either correctly rounded or flushed to
+    zero.
+  - When the {opencl_c_ext_mxfp4_conversion_rounding_modes} or
+    {opencl_c_ext_mxfp8_conversion_rounding_modes} feature macro is defined,
+    repeat the above for every rounding mode modifier and check that the
+    results are correctly rounded for that mode; otherwise check that the
+    result is correctly rounded for the default rounding mode.
+  - Check that a round trip through a wider type and back is the identity for
+    all representable values of the 4-bit and 8-bit types.
+
+. Test loads and stores
+  - For each supported type, check that values can be loaded from and stored to
+    buffers in every address space permitted for that type, and that a
+    round-trip through memory preserves the bit pattern.
+  - Check that the 8-bit types can be used as kernel arguments, as function
+    parameters and as function return values, and that `floate2m1` values are
+    correctly accessed through the packing scheme described in
+    <<reinterpreting-types-using-as_type-and-as_typen,Reinterpreting Types
+    Using as_type() and as_typen()>>.
+  - Check that *vload__n__* and *vstore__n__* with `uchar` pointers combined
+    with *as_type*() correctly transfer vectors of the 8-bit types.
+
+. Test cooperative matrices, if {cl_khr_cooperative_matrix_EXT} is supported
+  - For each reported cooperative matrix variant using
+    {CL_DEVICE_COOPERATIVE_MATRIX_COMPONENT_TYPE_FLOAT_E4M3_EXT} or
+    {CL_DEVICE_COOPERATIVE_MATRIX_COMPONENT_TYPE_FLOAT_E5M2_EXT}, run the
+    multiply-add tests of {cl_khr_cooperative_matrix_EXT} in both SPIR-V and
+    OpenCL C, with random data and with edge-case values (signed zeros,
+    largest and smallest normal values, denormals, infinities and NaNs where
+    representable), comparing against a reference computed in higher precision.
+  - Check that cooperative matrices with a `floate4m3` or `floate5m2`
+    component type can be loaded and stored with every supported layout, and
+    that each element is placed at the expected position.
+  - Check that converting such cooperative matrices to and from wider
+    floating-point cooperative matrices produces the same per-element results
+    as the corresponding scalar conversions, for all representable values of
+    the 8-bit types and for random and edge-case values of the wider type.
+
+. Negative tests
+  - Check that programs using arithmetic, unary, pre- and post-, relational,
+    equality, bitwise, logical or shift operators on microscaling types fail to
+    compile.
+  - Check that programs using a microscaling type as the first operand of the
+    ternary selection operator, or using a compound assignment operator on a
+    microscaling type, fail to compile.
+  - Check that programs declaring `floate2m1` or vectors of that type
+    in the `+__global+`, `+__local+`
+    or `+__constant+` address spaces, or using it as a kernel argument, fail to
+    compile.
+  - Check that programs using conversions that are not listed as supported,
+    including conversions between different microscaling types and any
+    conversion of `floatue8m0`, fail to compile.
+  - Check that programs using *as_type*() between a microscaling type and a
+    type of a different total size fail to compile.
+
+=== Version History
+
+  * Revision 1.0.0, 2026-12-02
+  ** First assigned version.
