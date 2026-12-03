@@ -6489,18 +6489,17 @@ This could be used to:
   * Ensure that an object is allocated on a specific device prior to usage.
   * Preemptively migrate an object from one device to another.
 
-[open,refpage='clEnqueueMigrateMemObjects',desc='Enqueues a command to indicate which device a set of memory objects should be associated with.',type='protos']
+[open,refpage='clEnqueueMigrateMemObjects',desc='Enqueues a command to migrate a set of memory objects to the host or a device.',type='protos']
 --
-To enqueue a command to indicate which device a set of memory objects should
-be associated with, call the function
+To enqueue a command to migrate a set of memory objects to the host or a device,
+call the function
 
 include::{generated}/api/protos/clEnqueueMigrateMemObjects.txt[]
 include::{generated}/api/version-notes/clEnqueueMigrateMemObjects.asciidoc[]
 
   * _command_queue_ is a valid host command-queue.
     The specified set of memory objects in _mem_objects_ will be migrated to the
-    OpenCL device associated with _command_queue_ or to the host if the
-    {CL_MIGRATE_MEM_OBJECT_HOST} has been specified.
+    OpenCL device associated with _command_queue_ depending on _flags.
   * _num_mem_objects_ is the number of memory objects specified in
     _mem_objects_.
   * _mem_objects_ is a pointer to a list of memory objects.
@@ -6558,7 +6557,7 @@ another upcoming command.
 This also permits an application to overlap the placement of memory objects
 with other unrelated operations before these memory objects are needed
 potentially hiding transfer latencies.
-Once the event, returned from {clEnqueueMigrateMemObjects}, has been marked
+Once the event returned from {clEnqueueMigrateMemObjects} is
 {CL_COMPLETE} the memory objects specified in _mem_objects_ have been
 successfully migrated to the device associated with _command_queue_.
 The migrated memory object shall remain resident on the device until another
@@ -6568,11 +6567,6 @@ command is enqueued that either implicitly or explicitly migrates it away.
 placement of a memory object, after creation, possibly avoiding the initial
 overhead of instantiating the object on the first enqueued command to use
 it.
-
-The user is responsible for managing the event dependencies, associated with
-this command, in order to avoid overlapping access to memory objects.
-Improperly specified event dependencies passed to
-{clEnqueueMigrateMemObjects} could result in undefined results.
 
 // refError
 
@@ -8288,9 +8282,14 @@ include::{generated}/api/version-notes/clEnqueueSVMMemcpy.asciidoc[]
     command will be queued.
   * _blocking_copy_ indicates if the copy operation is _blocking_ or
     _non-blocking_.
-  * If _blocking_copy_ is {CL_TRUE} i.e. the copy command is blocking,
-    {clEnqueueSVMMemcpy} does not return until the buffer data has been copied
-    into memory pointed to by _dst_ptr_.
+    If _blocking_copy_ is {CL_TRUE}, the copy command is blocking, and
+    {clEnqueueSVMMemcpy} will not return until the copy command is complete.
+    Otherwise, if _blocking_copy_ is {CL_FALSE}, the copy command is
+    non-blocking, and {clEnqueueSVMMemcpy} may return before the copy command is
+    complete.
+    If the memory specified by _src_ptr_, _dst_ptr_, and _size_ is accessed by
+    the host or freed before the copy command is complete, behavior is
+    undefined.
   * _size_ is the size in bytes of data being copied.
   * _dst_ptr_ is the pointer to a host or SVM memory allocation where data is
     copied to.
@@ -8316,15 +8315,6 @@ include::{generated}/api/version-notes/clEnqueueSVMMemcpy.asciidoc[]
     command or to wait for this command to complete.
     If _event_wait_list_ and _event_ are not `NULL`, _event_ must not refer
     to an element of the _event_wait_list_ array.
-
-If _blocking_copy_ is {CL_FALSE} i.e. the copy command is non-blocking,
-{clEnqueueSVMMemcpy} queues a non-blocking copy command and returns.
-The contents of the buffer that _dst_ptr_ points to cannot be used until the
-copy command has completed.
-The _event_ argument returns an event object which can be used to query the
-execution status of the read command.
-When the copy command has completed, the contents of the buffer that
-_dst_ptr_ points to can be used by the application.
 
 If either _dst_ptr_ or _src_ptr_ were allocated using {clSVMAlloc}, and either
 were allocated from a different context then the context specified when
@@ -8372,12 +8362,12 @@ include::{generated}/api/version-notes/clEnqueueSVMMemFill.asciidoc[]
 
   * _command_queue_ refers to the host command-queue in which the fill command
     will be queued.
-  * _svm_ptr_ is a pointer to a memory region that will be filled with
-    _pattern_.
-    It must be aligned to _pattern_size_ bytes.
+  * _svm_ptr_ is a pointer to a memory region of _size_ bytes that will be
+    filled with _pattern_.
+    _svm_ptr_ must be aligned to _pattern_size_ bytes.
+    If the memory specified by _svm_ptr_ and _size_ is accessed by the host or
+    freed before the fill command is complete, behavior is undefined.
   * _pattern_ is a pointer to the data pattern of size _pattern_size_ in bytes.
-    _pattern_ will be used to fill a memory region starting at _svm_ptr_ that is
-    _size_ bytes in size.
     _pattern_size_ must be a power of two and the maximum value of
     _pattern_size_ is the size of the largest integer or floating-point vector
     data type supported by the OpenCL device.
@@ -8626,30 +8616,33 @@ buffers allocated using {clSVMAlloc} or fine-grained system allocations).
 ====
 --
 
-[open,refpage='clEnqueueSVMMigrateMem',desc='Enqueues a command to indicate which device a set of ranges of SVM allocations should be associated with.',type='protos']
+[open,refpage='clEnqueueSVMMigrateMem',desc='Enqueues a command to migrate a set of memory regions to the host or a device.',type='protos']
 --
-To enqueue a command to indicate which device a set of ranges of SVM
-allocations should be associated with, call the function
+To enqueue a command to migrate a set of memory regions to the host or a device,
+call the function
 
 include::{generated}/api/protos/clEnqueueSVMMigrateMem.txt[]
 include::{generated}/api/version-notes/clEnqueueSVMMigrateMem.asciidoc[]
 
   * _command_queue_ is a valid host command-queue.
-    The specified set of allocation ranges will be migrated to the OpenCL device
-    associated with _command_queue_.
+    The specified set of allocation ranges will be migrated to the host or the
+    OpenCL device associated with _command_queue_ depending on _flags_.
   * _num_svm_pointers_ is the number of pointers in the specified _svm_pointers_
     array, and the number of sizes in the _sizes_ array, if _sizes_ is not
     `NULL`.
-  * _svm_pointers_ is a pointer to an array of pointers.
+  * _svm_pointers_ is a pointer to an array of pointers describing memory to be
+    migrated.
     Each pointer in this array must be within an allocation produced by a call
     to {clSVMAlloc}.
+    If the memory being migrated is accessed by the host or freed before the
+    memory migration command is complete, behavior is undefined.
   * _sizes_ is an array of sizes.
     The pair _svm_pointers_[i] and _sizes_[i] together define the starting
     address and number of bytes in a range to be migrated.
     _sizes_ may be `NULL` indicating that every allocation containing any
-    _svm_pointer_[i] is to be migrated.
+    _svm_pointers_[i] is to be migrated.
     Also, if _sizes_[i] is zero, then the entire allocation containing
-    _svm_pointer_[i] is migrated.
+    _svm_pointers_[i] is migrated.
   * _flags_ is a bit-field that is used to specify migration options.
     The <<migration-flags-table,Memory Migration Flags>> describes the possible
     values for _flags_.
@@ -8673,15 +8666,6 @@ include::{generated}/api/version-notes/clEnqueueSVMMigrateMem.asciidoc[]
     command or to wait for this command to complete.
     If _event_wait_list_ and _event_ are not `NULL`, _event_ must not refer
     to an element of the _event_wait_list_ array.
-
-Once the event returned by {clEnqueueSVMMigrateMem} has become {CL_COMPLETE},
-the ranges specified by svm pointers and sizes have been successfully
-migrated to the device associated with command-queue.
-
-The user is responsible for managing the event dependencies associated with
-this command in order to avoid overlapping access to SVM allocations.
-Improperly specified event dependencies passed to {clEnqueueSVMMigrateMem}
-could result in undefined results.
 
 // refError
 
