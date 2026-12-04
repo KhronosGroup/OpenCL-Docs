@@ -6580,8 +6580,12 @@ t = clamp ((x - edge0) / (edge1 - edge0), 0, 1);
 return t * t * (3 - 2 * t);
 ----------
 
-Results are undefined if _edge0_ >= _edge1_ or if _x_, _edge0_ or _edge1_ is
-a NaN.
+Results are undefined if _edge0_ >= _edge1_, if _x_, _edge0_ or _edge1_ is a
+NaN, if _edge0_ or _edge1_ is infinite, or if _edge1_ - _edge0_ overflows the
+argument type (e.g., when `gentype` is `float`, the infinitely precise
+result of _edge1_ - _edge0_ exceeds `FLT_MAX`).
+Results are also undefined if the infinitely precise result of either _edge1_ -
+_edge0_ or _x_ - _edge0_ is nonzero but rounds to zero or is flushed to zero.
 
 ifdef::cl_khr_fp16[]
 NOTE: The half-precision *smoothstep* function can be implemented using
@@ -8107,9 +8111,10 @@ The following table lists the enumeration constants:
 |====
 | Memory Scope | Additional Notes
 | `memory_scope_work_item`
-    | `memory_scope_work_item` can only be used with `atomic_work_item_fence`
-      with flags set to `CLK_IMAGE_MEM_FENCE`.
-      <<unified-spec, Requires>> support for OpenCL C 2.0 or newer.
+    | <<unified-spec, Requires>> support for OpenCL C 2.0 or newer.
+      Behavior is undefined if `memory_scope_work_item` is used with an atomic
+      function other than `atomic_work_item_fence` or with memory flags other
+      than `CLK_IMAGE_MEM_FENCE`.
 | `memory_scope_sub_group`
     | <<unified-spec, Requires>> support for
 ifdef::cl_khr_subgroups[the {cl_khr_subgroups_EXT} extension, or]

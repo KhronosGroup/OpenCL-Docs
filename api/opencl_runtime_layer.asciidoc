@@ -803,22 +803,25 @@ include::{generated}/api/version-notes/CL_MEM_READ_ONLY.asciidoc[]
 | {CL_MEM_USE_HOST_PTR_anchor}
 
 include::{generated}/api/version-notes/CL_MEM_USE_HOST_PTR.asciidoc[]
-  | This flag is valid only if host_ptr is not `NULL`.
+  | This flag is valid only if _host_ptr_ is not `NULL`.
     If specified, it indicates that the application wants the OpenCL
-    implementation to use memory referenced by host_ptr as the storage bits
+    implementation to use memory referenced by _host_ptr_ as the storage bits
     for the memory object.
+    Behavior is undefined if the memory referenced by _host_ptr_ is freed before
+    the memory object is destroyed, even if the memory was allocated using
+    {clSVMAlloc}.
 
-    The contents of the memory pointed to by host_ptr at the time of the
+    The contents of the memory pointed to by _host_ptr_ at the time of the
     {clCreateBuffer}, {clCreateBufferWithProperties}, {clCreateImage},
     {clCreateImageWithProperties}, {clCreateImage2D}, or {clCreateImage3D}
     call define the initial contents of the memory object.
 
     OpenCL implementations are allowed to cache the contents pointed
-    to by host_ptr in device memory.
+    to by _host_ptr_ in device memory.
     This cached copy can be used when kernels are executed on a device.
 
     The result of OpenCL commands that operate on multiple buffer objects
-    created with the same host_ptr or from overlapping host or SVM regions
+    created with the same _host_ptr_ or from overlapping host or SVM regions
     is considered to be undefined.
 | {CL_MEM_ALLOC_HOST_PTR_anchor}
 
@@ -830,11 +833,11 @@ include::{generated}/api/version-notes/CL_MEM_ALLOC_HOST_PTR.asciidoc[]
 | {CL_MEM_COPY_HOST_PTR_anchor}
 
 include::{generated}/api/version-notes/CL_MEM_COPY_HOST_PTR.asciidoc[]
-  | This flag is valid only if host_ptr is not `NULL`.
+  | This flag is valid only if _host_ptr_ is not `NULL`.
     If specified, it indicates that the application wants the OpenCL
     implementation to allocate memory for the memory object and copy the
-    data from memory referenced by host_ptr.
-    The implementation will copy the memory immediately and host_ptr is
+    data from memory referenced by _host_ptr_.
+    The implementation will copy the memory immediately and _host_ptr_ is
     available for reuse by the application when the {clCreateBuffer},
     {clCreateBufferWithProperties}, {clCreateImage}, {clCreateImageWithProperties},
     {clCreateImage2D}, or {clCreateImage3D} operation returns.
@@ -950,10 +953,12 @@ include::{generated}/api/version-notes/CL_BUFFER_CREATE_TYPE_REGION.asciidoc[]
 successfully.
 Otherwise, it returns one of the following errors in _errcode_ret_:
 
-  * {CL_INVALID_MEM_OBJECT} 
+  * {CL_INVALID_MEM_OBJECT}
     ** if _buffer_ is not a valid buffer object
     ** if _buffer_ is a sub-buffer object
   * {CL_INVALID_VALUE}
+    ** if values specified in _flags_ are not valid as defined in the
+    <<memory-flags-table,Memory Flags>> table
     ** if _buffer_ was created with {CL_MEM_WRITE_ONLY} and _flags_ specifies {CL_MEM_READ_WRITE} or {CL_MEM_READ_ONLY}
     ** if _buffer_ was created with {CL_MEM_READ_ONLY} and _flags_ specifies {CL_MEM_READ_WRITE} or {CL_MEM_WRITE_ONLY}
     ** if _buffer_ was created with {CL_MEM_HOST_WRITE_ONLY} and _flags_ specify {CL_MEM_HOST_READ_ONLY}
@@ -6681,11 +6686,11 @@ include::{generated}/api/version-notes/CL_MEM_HOST_PTR.asciidoc[]
       | If _memobj_ is created with {clCreateBuffer}, {clCreateBufferWithProperties},
         {clCreateImage}, {clCreateImageWithProperties}, {clCreateImage2D}, or
         {clCreateImage3D}, and {CL_MEM_USE_HOST_PTR} is specified in mem_flags,
-        return the host_ptr argument value specified when _memobj_ is created.
+        return the _host_ptr_ argument value specified when _memobj_ is created.
 
         Otherwise, if _memobj_ is created with {clCreateSubBuffer}, and
         _memobj_ is created from a buffer that was created with
-        {CL_MEM_USE_HOST_PTR} specified in mem_flags, return the host_ptr
+        {CL_MEM_USE_HOST_PTR} specified in mem_flags, return the _host_ptr_
         passed to {clCreateBuffer} or {clCreateBufferWithProperties}, plus
         the origin value specified in buffer_create_info when _memobj_ is
         created.
@@ -10330,7 +10335,8 @@ To unload an OpenCL compiler for a platform, call the function
 include::{generated}/api/protos/clUnloadPlatformCompiler.txt[]
 include::{generated}/api/version-notes/clUnloadPlatformCompiler.asciidoc[]
 
-  * _platform_ is the platform to unload.
+  * _platform_ is a platform returned by {clGetPlatformIDs} or can be `NULL`.
+    If _platform_ is `NULL`, the behavior is implementation-defined.
 
 This function allows the implementation to release the resources allocated
 by the OpenCL compiler for _platform_.
@@ -14749,16 +14755,16 @@ usage>>.
 
 Simultaneous use is defined using the _prerequisite_ terminology from the
 <<_execution_model, execution model>>.
-ifndef::cl_khr_command_buffer_multi_device[]
+ifndef::cl_khr_command_buffer_mutable_dispatch[]
 A command-buffer exhibits undefined behavior if a simultaneous use
 pattern occurs.
-endif::cl_khr_command_buffer_multi_device[]
-ifdef::cl_khr_command_buffer_multi_device[]
+endif::cl_khr_command_buffer_mutable_dispatch[]
+ifdef::cl_khr_command_buffer_mutable_dispatch[]
 Simultaneous use is an optional feature for devices to support concurrent
 executions of a command-buffer which have been updated between submissions.
 A command-buffer must be created with {CL_COMMAND_BUFFER_SIMULTANEOUS_USE_KHR}
 to avoid undefined behavior if a simultaneous use pattern occurs.
-endif::cl_khr_command_buffer_multi_device[]
+endif::cl_khr_command_buffer_mutable_dispatch[]
 
 [[simultaneous-use]]
 Simultaneous Use:: When a command-buffer is submitted for
