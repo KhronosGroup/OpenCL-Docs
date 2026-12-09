@@ -6,7 +6,7 @@ include::{generated}/meta/{refprefix}cl_khr_cooperative_matrix.txt[]
 === Other Extension Metadata
 
 *Last Modified Date*::
-    2026-01-23
+    2026-12-08
 *IP Status*::
     No known IP claims.
 *Contributors*::
@@ -16,6 +16,12 @@ include::{generated}/meta/{refprefix}cl_khr_cooperative_matrix.txt[]
   * Jose Lopez, Qualcomm
   * Nico Reissmann, Arm Ltd.
   * Martin Fredin, Arm Ltd.
+  * Arvind Sudarsanam, Qualcomm
+  * Alexander Galazin, Qualcomm
+  * Joe Molleson, Imagination Technologies
+  * Robert Quill, Imagination Technologies
+  * Tomasz Platek, Imagination Technologies
+  * Contributors to `GLSL_KHR_cooperative_matrix`
 
 === Description
 
@@ -24,9 +30,100 @@ operations in which multiple work-items cooperate.
 
 This extension depends on `SPV_KHR_cooperative_matrix`.
 
+OpenCL C compilers supporting this extension will define the extension macro
+`cl_khr_cooperative_matrix` and the feature macro
+{opencl_c_khr_cooperative_matrix}.
+These add cooperative matrix types to OpenCL C, declared using the `coop_mat`
+type attribute, along with operators and built-in functions to initialize,
+load, store, and multiply-add cooperative matrices.
+See the link:{OpenCLCSpecURL}#cl_khr_cooperative_matrix[Cooperative Matrix]
+section of the OpenCL C specification for more information.
+
 include::{generated}/meta/interfaces/cl_khr_cooperative_matrix.txt[]
+
+=== Mapping to SPIR-V
+
+For informational purposes (non-normative), the following is an expected way
+for an implementation to map OpenCL C constructs to SPIR-V constructs:
+
+[cols="1,1",options="header"]
+|====
+| OpenCL C | SPIR-V
+| `+__attribute__((coop_mat(...)))+` | *OpTypeCooperativeMatrixKHR*
+| *coop_mat_init*(_ret_, scalar) | *OpCompositeConstruct* (or *OpConstantComposite* for a constant)
+| *coop_mat_init*(_ret_, cooperative matrix) | *OpFConvert*, *OpSConvert*, *OpUConvert*, *OpConvertFToS*, *OpConvertFToU*, *OpConvertSToF*, or *OpConvertUToF*
+| *coop_mat_length* | *OpCooperativeMatrixLengthKHR*
+| _m_[_i_] | *OpCompositeExtract*, *OpCompositeInsert*, or *OpAccessChain*
+| *+++*, *-*, *+*+*, */* | *OpFAdd*/*OpIAdd*, *OpFSub*/*OpISub*, *OpFMul*/*OpIMul*, *OpFDiv*/*OpSDiv*/*OpUDiv*
+| unary *-* | *OpFNegate*/*OpSNegate*
+| cooperative matrix *+*+* scalar | *OpMatrixTimesScalar* (floating-point), or *OpIMul* with a splatted scalar (integer)
+| *?:* | *OpSelect*, or *OpBranchConditional* and *OpPhi*
+| *coop_mat_load* | *OpCooperativeMatrixLoadKHR*
+| *coop_mat_store* | *OpCooperativeMatrixStoreKHR*
+| *coop_mat_mulAdd* | *OpCooperativeMatrixMulAddKHR*
+| `CLK_COOPERATIVE_MATRIX_A` | *MatrixAKHR*
+| `CLK_COOPERATIVE_MATRIX_B` | *MatrixBKHR*
+| `CLK_COOPERATIVE_MATRIX_ACCUMULATOR` | *MatrixAccumulatorKHR*
+| `CLK_COOPERATIVE_MATRIX_LAYOUT_ROW_MAJOR` | *RowMajorKHR*
+| `CLK_COOPERATIVE_MATRIX_LAYOUT_COLUMN_MAJOR` | *ColumnMajorKHR*
+| `CLK_COOPERATIVE_MATRIX_OPERAND_NONE` | *NoneKHR*
+| `CLK_COOPERATIVE_MATRIX_OPERAND_MATRIX_A_SIGNED` | *MatrixASignedComponentsKHR*
+| `CLK_COOPERATIVE_MATRIX_OPERAND_MATRIX_B_SIGNED` | *MatrixBSignedComponentsKHR*
+| `CLK_COOPERATIVE_MATRIX_OPERAND_MATRIX_C_SIGNED` | *MatrixCSignedComponentsKHR*
+| `CLK_COOPERATIVE_MATRIX_OPERAND_MATRIX_RESULT_SIGNED` | *MatrixResultSignedComponentsKHR*
+| `CLK_COOPERATIVE_MATRIX_OPERAND_SATURATING_ACCUMULATION` | *SaturatingAccumulationKHR*
+| `memory_scope_sub_group` | *Subgroup*
+|====
+
+=== Issues
+
+. Should OpenCL C cooperative matrix types be exposed using a type attribute or
+  using new built-in type names?
++
+--
+*RESOLVED*: A type attribute, `coop_mat`, parameterized by scope, rows,
+columns, and use, applied to the component type.
+This provides limited support for parameterized types without adding new
+keywords to the language.
+--
+
+. Should the OpenCL C compiler check the _rows_ and _columns_ parameters of a
+  cooperative matrix type against the variants supported by the device?
++
+--
+*RESOLVED*: No. The values are not checked at compile time.
+The requirements on the SPIR-V module, including the supported combinations
+of component types and sizes, are described in the OpenCL SPIR-V Environment
+specification.
+--
+
+=== Conformance tests
+
+. For each variant reported by
+  {CL_DEVICE_COOPERATIVE_MATRIX_DEFAULT_SUB_GROUP_VARIANTS_KHR}, and for each
+  supported layout, check that *coop_mat_load* followed by *coop_mat_store*
+  round-trips the matrix data in both `global` and `local` memory, for a range
+  of strides.
+. For each reported variant, check that *coop_mat_mulAdd* produces results
+  matching a reference implementation, with and without each applicable
+  `coop_matrix_operands_t` value.
+. Check that *coop_mat_init* with a scalar sets every component, and that
+  *coop_mat_init* with a cooperative matrix converts every component as the
+  corresponding scalar conversion with the default rounding mode would.
+. Check that the arithmetic operators, unary negate, scalar multiply, ternary
+  selection, and element access using *coop_mat_length* and array
+  subscripting produce component-wise correct results.
+. Negative tests: check that programs using cooperative matrices as kernel
+  arguments, program scope variables, array elements, struct or union members,
+  or pointees, taking the address of a cooperative matrix, or using implicit
+  conversions or explicit casts between cooperative matrix types, fail to
+  compile.
 
 === Version History
 
   * Revision 1.0.0, 2026-01-23
   ** First assigned version.
+  * Revision 2.0.0, 2026-12-08
+  ** Added OpenCL C support: the `coop_mat` type attribute, cooperative matrix
+     operators, and the *coop_mat_init*, *coop_mat_load*, *coop_mat_store*,
+     *coop_mat_mulAdd*, and *coop_mat_length* built-in functions.
