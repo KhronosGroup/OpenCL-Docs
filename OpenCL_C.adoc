@@ -6584,10 +6584,8 @@ Results are undefined if _edge0_ >= _edge1_, if _x_, _edge0_ or _edge1_ is a
 NaN, if _edge0_ or _edge1_ is infinite, or if _edge1_ - _edge0_ overflows the
 argument type (e.g., when `gentype` is `float`, the infinitely precise
 result of _edge1_ - _edge0_ exceeds `FLT_MAX`).
-Results are also undefined if the infinitely precise result of _edge1_ -
-_edge0_ is nonzero but rounds to zero or is flushed to zero.
-A result of 0.0 is allowed regardless of the applicable accuracy requirements if
-_x_ - _edge0_ is subnormal and flushed to zero where permitted.
+Results are also undefined if _edge1_ - _edge0_ is subnormal and flushed to
+zero.
 
 ifdef::cl_khr_fp16[]
 NOTE: The half-precision *smoothstep* function can be implemented using
@@ -16705,14 +16703,17 @@ results:
 
   . Any conforming result for non-flush-to-zero mode
   . If the result given by 1.
-    is a sub-normal before rounding, it may be flushed to zero
+    is subnormal before rounding, it may be flushed to zero
   . Any non-flushed conforming result for the function if one or more of its
-    sub-normal operands are flushed to zero.
+    subnormal operands are flushed to zero.
   . If the result of 3.
-    is a sub-normal before rounding, the result may be flushed to zero.
+    is subnormal before rounding, the result may be flushed to zero.
 
 In each of the above cases, if an operand or result is flushed to zero, the
 sign of the zero is undefined.
+
+For the *cross*, *dot*, and *smoothstep* functions, any intermediate result of
+the computation that is subnormal may be flushed to zero.
 
 If subnormals are flushed to zero, a device may choose to conform to the
 following edge cases for *nextafter* instead of those listed in the
@@ -16728,7 +16729,7 @@ For clarity, subnormals or denormals are defined to be the set of
 representable numbers in the range 0 < _x_ < `TYPE_MIN` and `-TYPE_MIN` <
 _x_ < -0.
 They do not include {plusmn}0.
-A non-zero number is said to be sub-normal before rounding if after
+A non-zero number is said to be subnormal before rounding if after
 normalization, its radix-2 exponent is less than (`TYPE_MIN_EXP` - 1)
 footnote:[{fn-min-float-constants}].
 
