@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-# Copyright 2026 The Khronos Group Inc.
+# Copyright 2026-2027 The Khronos Group Inc.
 # SPDX-License-Identifier: Apache-2.0
 
 # find_adoc_deps.py - find direct dependencies of an asciidoc file
