@@ -1,5 +1,5 @@
 <!--
-SPDX-FileCopyrightText: 2026 The Khronos Group Inc.
+SPDX-FileCopyrightText: 2026-2027 The Khronos Group Inc.
 SPDX-License-Identifier: Apache-2.0
 -->
 
